@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "ui": {
+    "play": "Play",
+    "settings": "Settings",
+    "save_exit": "Save and Exit",
+    "confirm_delete": "Delete save slot {slot}?"
+  },
+  "items": {
+    "bandage": {
+      "name": "Bandage",
+      "desc": "Stops bleeding. Restores <color=#4caf50>+{amount}%</color> limb health."
+    },
+    "stim_pack": {
+      "name": "Stim Pack",
+      "desc": "Recommended dose: <color=#e05a47>%d ml</color>.\nDo not stack."
+    }
+  },
+  "pauseQuotes": [
+    "Check your supplies before descending.",
+    "Pain is a signal, not a timer."
+  ]
+}

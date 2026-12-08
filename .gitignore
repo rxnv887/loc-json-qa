@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+report.md
+report.csv
+diff.md
+diff.csv

@@ -1,0 +1,27 @@
+{
+  "version": "1.1.0",
+  "ui": {
+    "play": "Play",
+    "settings": "Settings",
+    "confirm_delete": "Permanently delete save slot {slot}?"
+  },
+  "items": {
+    "bandage": {
+      "name": "Bandage",
+      "desc": "Stops bleeding. Restores <color=#4caf50>+{amount}%</color> limb health."
+    },
+    "stim_pack": {
+      "name": "Stim Pack",
+      "desc": "Recommended dose: <color=#e05a47>%d ml</color>.\nDo not stack."
+    },
+    "splint": {
+      "name": "Splint",
+      "desc": "Stabilizes a fractured limb."
+    }
+  },
+  "pauseQuotes": [
+    "Check your supplies carefully before descending.",
+    "Pain is a signal, not a timer.",
+    "No one comes back from Sector 4."
+  ]
+}
