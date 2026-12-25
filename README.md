@@ -1,8 +1,10 @@
 # loc-json-qa
 
-Lightweight, zero-dependency Python CLI for **JSON localization QA (LQA)** and **game patch diffing**.
+> **Коротко (RU):** Инструмент командной строки на Python (только стандартная библиотека, без внешних зависимостей, 5/5 юнит-тестов) для автоматической проверки качества JSON-локализаций и сравнения обновлений между версиями. До релиза находит пропущенные, пустые и непереведённые строки, повреждённые теги и переменные, а также слишком длинные формулировки с риском обрезки в интерфейсе. При выходе патча сопоставляет изменения даже в массивах без ключей и выгружает готовый отчёт в **Markdown** или **CSV**. Создан на базе воркфлоу поддержки [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (~5 960 строк / ~39 000 слов, **4 450+ скачиваний** за 8 релизов, `v1.0.7`).
 
-Built from the practical workflow of maintaining [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (an EN → RU indie game localization with 3,090+ downloads in its first 26 days). Works with any flat or nested JSON localization files, including UTF-8 BOM (`utf-8-sig`) files and keyless string arrays.
+Lightweight, zero-dependency Python 3.9+ CLI for **JSON localization QA (LQA)** and **game patch diffing** (standard library only, 5/5 unit tests passing, Markdown & CSV report export).
+
+Built from the practical workflow of maintaining [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (an EN → RU indie game localization of ~5,960 strings / ~39,000 words with **4,450+ downloads** across 8 releases, latest `v1.0.7`). Works with any flat or nested JSON localization files, including UTF-8 BOM (`utf-8-sig`) files and keyless string arrays.
 
 ## Features
 
