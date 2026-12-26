@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""loc-json-qa v1.2: Lightweight CLI for localization QA, patch diffing, MTPE linting, and glossary extraction.
+"""loc-json-qa v1.3.1: Lightweight CLI for localization QA, patch diffing, MTPE linting, glossary extraction, and billing stats.
 
 Zero external dependencies (Python 3.9+ standard library only).
 
@@ -33,12 +33,12 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 PLACEHOLDER_PATTERNS = [
     re.compile(r"\{[^{}\s]+(?::[^{}\s]+)?\}"),  # {0}, {name}, {count:d}
     re.compile(r"%(?:\([^)]+\))?[-+#0 ]*\d*(?:\.\d+)?[diouxXeEfFgGcrs%]"),  # %s, %d, %.1f
-    re.compile(r"</?[A-Za-z][A-Za-z0-9_-]*(?:=[^>\s]+)?\s*/?>"),  # <color=#fff>, </b>
+    re.compile(r"</?[A-Za-z][A-Za-z0-9_-]*(?:\s+[^<>]*|=[^>\s]+)?\s*/?>"),  # <color=#fff>, <a href="...">, </b>
     re.compile(r"\n"),  # explicit line breaks
 ]
 
@@ -71,13 +71,13 @@ AI_CLICHE_RULES: list[tuple[str, str, re.Pattern[str]]] = [
     ("ai_cliche", "«уникальная возможность»", re.compile(r"\bуникальн\w+\s+возможност\w*\b", re.I)),
     ("ai_cliche", "«индивидуальный подход»", re.compile(r"\bиндивидуальн\w+\s+подход\w*\b", re.I)),
     ("ai_cliche", "«не просто ..., а ...»", re.compile(r"\bэто\s+не\s+просто\s+[^.!?\n]{2,50},\s*а\b", re.I)),
-    ("ai_cliche", "«вывести на новый уровень»", re.compile(r"\bвывест\w+\s+[^.!?\n]{0,30}на\s+нов\w+\s+уровен\w*\b", re.I)),
+    ("ai_cliche", "«вывести на новый уровень»", re.compile(r"\bвыв(?:ест|ед|од)\w*\s+[^.!?\n]{0,30}на\s+нов\w+\s+уровен\w*\b", re.I)),
     ("ai_cliche", "«бесшовный опыт / интеграция»", re.compile(r"\bбесшовн\w+\s+(?:опыт\w*|интеграц\w+|взаимодейств\w+)\b", re.I)),
     ("ai_cliche", "«незаменимый инструмент»", re.compile(r"\bнезаменим\w+\s+инструмент\w*\b", re.I)),
     ("ai_cliche", "«комплексное решение»", re.compile(r"\bкомплексн\w+\s+решен\w+\b", re.I)),
     ("ai_cliche", "«в конечном счёте / в конце дня»", re.compile(r"\b(?:в\s+конечн\w+\s+сч[её]те|в\s+конце\s+дня)\b", re.I)),
     ("ai_cliche", "«кардинально меняет / революционизирует»", re.compile(r"\b(?:кардинально\s+меняет|революционизиру\w+)\b", re.I)),
-    ("ai_cliche", "«открывает новые горизонты / двери»", re.compile(r"\bоткрыва\w+\s+(?:нов\w+\s+горизонт\w*|двер\w+\s+в)\b", re.I)),
+    ("ai_cliche", "«открывает новые горизонты / двери»", re.compile(r"\bоткр(?:ыва|о)\w*\s+(?:нов\w+\s+горизонт\w*|двер\w+\s+в)\b", re.I)),
     ("ai_cliche", "«осуществлять + существительное» (канцеляризм)", re.compile(r"\bосуществл\w+\s+(?:поддержк\w+|контрол\w+|проверк\w+|редактур\w+|перевод\w*|доставк\w+)\b", re.I)),
     ("ai_cliche", "«в рамках данного» (канцеляризм)", re.compile(r"\bв\s+рамках\s+данн\w+\b", re.I)),
 ]
@@ -479,10 +479,10 @@ def extract_urls(text: str) -> Counter[str]:
     return Counter(URL_RE.findall(text))
 
 
-def find_unbalanced_tags(text: str, allow_unity_unclosed: bool = False) -> list[str]:
+def find_unbalanced_tags(text: str, allow_unclosed_tags: bool = False) -> list[str]:
     """Check whether tracked paired inline markup tags (<color>, <b>, <a>, etc.) are balanced.
 
-    When allow_unity_unclosed is True (Unity TextMeshPro rich-text mode), unclosed tags that run
+    When allow_unclosed_tags is True (rich-text engine mode), unclosed tags that run
     to end-of-string are allowed, while unexpected/overlapping closing tags are still flagged.
     """
     stack: list[str] = []
@@ -503,7 +503,7 @@ def find_unbalanced_tags(text: str, allow_unity_unclosed: bool = False) -> list[
                 stack.remove(tag)
             else:
                 problems.append(f"unexpected closing </{tag}>")
-    if not allow_unity_unclosed:
+    if not allow_unclosed_tags:
         for unclosed in stack:
             problems.append(f"unclosed <{unclosed}>")
     return problems
@@ -529,7 +529,7 @@ def run_qa(
     check_newlines: bool = True,
     glossary: dict[str, list[str]] | None = None,
     check_urls: bool = True,
-    unity_tags: bool = False,
+    allow_unclosed_tags: bool = False,
 ) -> list[QAIssue]:
     """Compare source and target localization mappings/JSON and return QA issues."""
     src_map = flatten_strings(source_data)
@@ -612,7 +612,7 @@ def run_qa(
                 )
             )
 
-        unbalanced = find_unbalanced_tags(tgt_val, allow_unity_unclosed=unity_tags)
+        unbalanced = find_unbalanced_tags(tgt_val, allow_unclosed_tags=allow_unclosed_tags)
         if unbalanced:
             issues.append(
                 QAIssue(
@@ -708,7 +708,8 @@ def run_directory_qa(
     key_col: str | None = None,
     src_col: str | None = None,
     tgt_col: str | None = None,
-    unity_tags: bool = False,
+    check_urls: bool = True,
+    allow_unclosed_tags: bool = False,
 ) -> list[QAIssue]:
     """Batch-run QA across matching supported files in two directories."""
     issues: list[QAIssue] = []
@@ -737,7 +738,8 @@ def run_directory_qa(
             min_len=min_len,
             check_newlines=check_newlines,
             glossary=glossary,
-            unity_tags=unity_tags,
+            check_urls=check_urls,
+            allow_unclosed_tags=allow_unclosed_tags,
         )
         for item in file_issues:
             item.path = f"{rel}::{item.path}"
@@ -751,7 +753,7 @@ def run_lint(
     check_typo: bool = True,
     check_tags: bool = True,
     check_homoglyphs: bool = True,
-    unity_tags: bool = False,
+    allow_unclosed_tags: bool = False,
 ) -> list[QAIssue]:
     """Run RU MTPE / AI-slop, homoglyph, typography, and inline-tag checks on a map of strings."""
     issues: list[QAIssue] = []
@@ -821,7 +823,7 @@ def run_lint(
                 )
 
         if check_tags:
-            unbalanced = find_unbalanced_tags(text, allow_unity_unclosed=unity_tags)
+            unbalanced = find_unbalanced_tags(text, allow_unclosed_tags=allow_unclosed_tags)
             if unbalanced:
                 issues.append(
                     QAIssue(
@@ -986,13 +988,46 @@ def format_stats_markdown(stats: VolumeStats, target_name: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def load_html_lint_blocks(path: Path) -> dict[str, str]:
+    """Extract visible HTML text blocks for linting while skipping <script>/<style> and preserving inline tags."""
+    try:
+        raw = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        print(f"Error: file not found: {path}", file=sys.stderr)
+        sys.exit(2)
+    cleaned = re.sub(r"<(script|style|noscript|svg)\b[^>]*>.*?</\1>", " ", raw, flags=re.I | re.S)
+    cleaned = re.sub(r"<!--.*?-->", " ", cleaned, flags=re.S)
+    blocks: dict[str, str] = {}
+    block_pat = re.compile(
+        r"<(h[1-6]|p|li|td|th|dt|dd|button|label|title|figcaption|blockquote|summary)\b[^>]*>(.*?)</\1>",
+        re.I | re.S,
+    )
+    counts: Counter[str] = Counter()
+    for m in block_pat.finditer(cleaned):
+        tag = m.group(1).lower()
+        inner = re.sub(r"[ \t]*[\r\n\t]+[ \t]*", " ", m.group(2)).strip()
+        if inner:
+            counts[tag] += 1
+            blocks[f"{tag}#{counts[tag]}"] = inner
+    if not blocks:
+        # Fallback for HTML fragments without block wrappers
+        collapsed = re.sub(r"[ \t]*[\r\n\t]+[ \t]*", " ", cleaned).strip()
+        if collapsed:
+            blocks["html#1"] = collapsed
+    return blocks
+
+
 def load_lint_items(path: Path, key_col: str | None = None, val_col: str | None = None) -> dict[str, str]:
-    """Load strings for linting from .json, .csv, or line-based text (.txt/.md/.html)."""
+    """Load strings for linting from .json, .csv, .md (skipping code fences), .html (skipping script/style), or .txt."""
     suffix = path.suffix.lower()
     if suffix == ".json":
         return flatten_strings(load_json(path))
     if suffix == ".csv":
         return load_csv_map(path, key_col=key_col, val_col=val_col)
+    if suffix == ".md":
+        return load_markdown_blocks(path)
+    if suffix in {".html", ".htm"}:
+        return load_html_lint_blocks(path)
     return load_text_lines(path)
 
 
@@ -1414,6 +1449,38 @@ def write_glossary_csv(candidates: list[GlossaryCandidate], out_path: Path) -> N
             )
 
 
+def format_glossary_html(candidates: list[GlossaryCandidate], source_name: str) -> str:
+    """Render standalone dark-mode HTML table for extracted glossary candidates."""
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    rows = "".join(
+        f"<tr><td><code>{html_mod.escape(c.term)}</code></td><td>{c.count}</td>"
+        f"<td><code>{html_mod.escape(', '.join(c.sample_keys[:3]))}</code></td>"
+        f"<td>{html_mod.escape(c.sample_source[:120])}</td>"
+        f"<td>{html_mod.escape(c.sample_target[:120])}</td></tr>"
+        for c in candidates
+    )
+    body = rows if rows else '<tr><td colspan="5">No recurring glossary candidates found.</td></tr>'
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Glossary Candidates — loc-json-qa v{__version__}</title>
+<style>
+  :root {{ --bg:#0d1117; --surface:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; }}
+  body {{ margin:0; padding:28px 20px; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
+  .wrap {{ max-width:1080px; margin:0 auto; }}
+  h1 {{ margin:0 0 6px; font-size:22px; }} .sub {{ color:var(--muted); margin-bottom:18px; font-size:13px; }}
+  table {{ width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }}
+  th, td {{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }}
+  th {{ color:var(--muted); font-size:12px; text-transform:uppercase; }}
+  code {{ font-family:ui-monospace,Menlo,monospace; color:var(--accent); font-size:12.5px; }}
+</style></head>
+<body><div class="wrap">
+  <h1>Extracted Glossary Candidates</h1>
+  <div class="sub">Source: <code>{html_mod.escape(source_name)}</code> &middot; {len(candidates)} candidate(s) &middot; loc-json-qa v{__version__} &middot; {generated}</div>
+  <table><thead><tr><th>Term</th><th>Count</th><th>Sample Keys</th><th>Sample Source</th><th>Sample Target</th></tr></thead>
+  <tbody>{body}</tbody></table>
+</div></body></html>
+"""
+
+
 def _load_structured(path: Path, key_col: str | None = None, val_col: str | None = None) -> Any:
     if path.suffix.lower() == ".csv":
         return load_csv_map(path, key_col=key_col, val_col=val_col)
@@ -1459,7 +1526,7 @@ def build_parser() -> argparse.ArgumentParser:
     qa_p.add_argument("--min-len", type=int, default=8, help="Minimum source length for ratio check (default: 8).")
     qa_p.add_argument("--ignore-newlines", action="store_true", help="Ignore line-break count differences.")
     qa_p.add_argument("--ignore-urls", action="store_true", help="Skip URL preservation checks.")
-    qa_p.add_argument("--unity-tags", action="store_true", help="Allow unclosed Unity rich-text tags at end of string.")
+    qa_p.add_argument("--allow-unclosed-tags", action="store_true", help="Allow unclosed inline rich-text tags running to end of string.")
     qa_p.add_argument("--strict", action="store_true", help="Return exit code 1 on warnings as well as errors.")
     qa_p.add_argument("--out", type=Path, help="Output report path (.md, .txt, .csv, .json, or .html).")
 
@@ -1482,7 +1549,7 @@ def build_parser() -> argparse.ArgumentParser:
     lint_p.add_argument("--no-ai", action="store_true", help="Skip RU AI cliché & EN calque checks.")
     lint_p.add_argument("--no-typo", action="store_true", help="Skip spacing and repeated-word checks.")
     lint_p.add_argument("--no-tags", action="store_true", help="Skip unbalanced inline tag checks.")
-    lint_p.add_argument("--unity-tags", action="store_true", help="Allow unclosed Unity rich-text tags at end of string.")
+    lint_p.add_argument("--allow-unclosed-tags", action="store_true", help="Allow unclosed inline rich-text tags running to end of string.")
     lint_p.add_argument("--no-homoglyphs", action="store_true", help="Skip Latin/Cyrillic mixed-script checks.")
     lint_p.add_argument("--strict", action="store_true", help="Return exit code 1 on warnings as well as errors.")
     lint_p.add_argument("--out", type=Path, help="Output report path (.md, .txt, .csv, .json, or .html).")
@@ -1495,7 +1562,7 @@ def build_parser() -> argparse.ArgumentParser:
     gl_p.add_argument("--tgt-col", default=None, help="Target column name for CSV.")
     gl_p.add_argument("--min-count", type=int, default=2, help="Minimum occurrences to include (default: 2).")
     gl_p.add_argument("--limit", type=int, default=100, help="Maximum candidates to return (default: 100).")
-    gl_p.add_argument("--out", type=Path, help="Output path (.csv, .json, or .md).")
+    gl_p.add_argument("--out", type=Path, help="Output path (.csv, .json, .md, or .html).")
 
     st_p = sub.add_parser("stats", help="Calculate billable strings/words/chars and quote estimates.")
     st_p.add_argument("target", type=Path, help="File (.json/.csv/.html/.md/.txt) or directory")
@@ -1562,7 +1629,8 @@ def main(argv: list[str] | None = None) -> int:
                 key_col=args.key_col,
                 src_col=args.val_col or args.src_col,
                 tgt_col=args.val_col or args.tgt_col,
-                unity_tags=args.unity_tags,
+                check_urls=not args.ignore_urls,
+                allow_unclosed_tags=args.allow_unclosed_tags,
             )
             target_label = args.target.name
         elif args.target is None:
@@ -1584,7 +1652,7 @@ def main(argv: list[str] | None = None) -> int:
                 check_newlines=not args.ignore_newlines,
                 glossary=glossary,
                 check_urls=not args.ignore_urls,
-                unity_tags=args.unity_tags,
+                allow_unclosed_tags=args.allow_unclosed_tags,
             )
         else:
             source_data = _load_qa_file(args.source, key_col=args.key_col, val_col=args.val_col or args.src_col)
@@ -1598,7 +1666,7 @@ def main(argv: list[str] | None = None) -> int:
                 check_newlines=not args.ignore_newlines,
                 glossary=glossary,
                 check_urls=not args.ignore_urls,
-                unity_tags=args.unity_tags,
+                allow_unclosed_tags=args.allow_unclosed_tags,
             )
 
         _write_qa_output(issues, args.out, args.source.name, target_label, "Localization QA Report", "QA")
@@ -1642,7 +1710,7 @@ def main(argv: list[str] | None = None) -> int:
             check_typo=not args.no_typo,
             check_tags=not args.no_tags,
             check_homoglyphs=not args.no_homoglyphs,
-            unity_tags=args.unity_tags,
+            allow_unclosed_tags=args.allow_unclosed_tags,
         )
         _write_qa_output(issues, args.out, args.target.name, args.target.name, "MTPE & Style Lint Report", "Lint")
         errors = sum(1 for i in issues if i.severity == "ERROR")
@@ -1668,6 +1736,8 @@ def main(argv: list[str] | None = None) -> int:
             ext = args.out.suffix.lower()
             if ext == ".csv":
                 write_glossary_csv(candidates, args.out)
+            elif ext == ".html":
+                args.out.write_text(format_glossary_html(candidates, args.source.name), encoding="utf-8")
             elif ext == ".json":
                 args.out.write_text(
                     json.dumps({c.term: "" for c in candidates}, ensure_ascii=False, indent=2),

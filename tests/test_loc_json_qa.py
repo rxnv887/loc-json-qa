@@ -300,20 +300,73 @@ class TestLocJsonQA(unittest.TestCase):
             bi_csv.write_text("key,en,ru\nbtn.save,Save,Сохранить\n", encoding="utf-8")
             self.assertEqual(qa.main(["qa", str(bi_csv)]), 0)
 
-    def test_unity_tags_mode_allows_unclosed_but_catches_unexpected_close(self) -> None:
+    def test_allow_unclosed_tags_mode_catches_unexpected_close(self) -> None:
         src = {
-            "ok_unity": '<color="green">25 XP',
+            "ok_richtext": '<color="green">25 XP',
             "bad_close": "<b>Warning</b>",
         }
         tgt = {
-            "ok_unity": '<color="green">25 опыта',
+            "ok_richtext": '<color="green">25 опыта',
             "bad_close": "Внимание</b>",
         }
-        strict_issues = qa.run_qa(src, tgt, unity_tags=False)
-        unity_issues = qa.run_qa(src, tgt, unity_tags=True)
-        self.assertTrue(any(i.path == "ok_unity" and i.code == "unbalanced_tag" for i in strict_issues))
-        self.assertFalse(any(i.path == "ok_unity" and i.code == "unbalanced_tag" for i in unity_issues))
-        self.assertTrue(any(i.path == "bad_close" and i.code == "unbalanced_tag" for i in unity_issues))
+        strict_issues = qa.run_qa(src, tgt, allow_unclosed_tags=False)
+        relaxed_issues = qa.run_qa(src, tgt, allow_unclosed_tags=True)
+        self.assertTrue(any(i.path == "ok_richtext" and i.code == "unbalanced_tag" for i in strict_issues))
+        self.assertFalse(any(i.path == "ok_richtext" and i.code == "unbalanced_tag" for i in relaxed_issues))
+        self.assertTrue(any(i.path == "bad_close" and i.code == "unbalanced_tag" for i in relaxed_issues))
+
+    def test_html_attributes_placeholder_matching(self) -> None:
+        src = {"link": 'Open <a href="https://example.com" class="btn">Docs</a> now.'}
+        tgt_ok = {"link": 'Откройте <a href="https://example.com" class="btn">Документацию</a> сейчас.'}
+        tgt_bad = {"link": 'Откройте <a href="https://evil.invalid" class="btn">Документацию</a> сейчас.'}
+        self.assertEqual(qa.run_qa(src, tgt_ok), [])
+        bad_codes = {i.code for i in qa.run_qa(src, tgt_bad)}
+        self.assertIn("placeholder_mismatch", bad_codes)
+        self.assertIn("url_mismatch", bad_codes)
+
+    def test_lint_html_multiline_tags_and_md_code_fences(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            html_p = Path(tmp) / "page.html"
+            html_p.write_text(
+                "<html><head><style>.a  { color: red ; }</style><script>const x = 'В современном мире';</script></head>"
+                "<body><p>\n  Откройте <a href='https://ex.com'>полезную\n    ссылку</a> сейчас.\n</p></body></html>",
+                encoding="utf-8",
+            )
+            self.assertEqual(qa.run_lint(qa.load_lint_items(html_p)), [])
+
+            # Conjugated perfective clichés must match
+            conj_issues = qa.run_lint({
+                "line:1": "Этот шаг выведет проект на новый уровень и откроет новые горизонты."
+            })
+            self.assertEqual(sum(1 for i in conj_issues if i.code == "ai_cliche"), 2)
+
+            md_p = Path(tmp) / "doc.md"
+            md_p.write_text(
+                "# Заголовок\n\nЧистый абзац.\n\n```text\nВ современном мире  и и\n```\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(qa.run_lint(qa.load_lint_items(md_p)), [])
+
+    def test_directory_qa_forwards_ignore_urls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src_d = Path(tmp) / "en"
+            tgt_d = Path(tmp) / "ru"
+            src_d.mkdir()
+            tgt_d.mkdir()
+            (src_d / "a.json").write_text(json.dumps({"u": "Visit https://en.example.com"}), encoding="utf-8")
+            (tgt_d / "a.json").write_text(json.dumps({"u": "Открой https://ru.example.com"}), encoding="utf-8")
+            self.assertEqual(qa.main(["qa", str(src_d), str(tgt_d)]), 1)
+            self.assertEqual(qa.main(["qa", str(src_d), str(tgt_d), "--ignore-urls"]), 0)
+
+    def test_glossary_html_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src.json"
+            src.write_text(json.dumps({"a": "Take Stim Pack", "b": "Use Stim Pack"}), encoding="utf-8")
+            out_h = Path(tmp) / "gl.html"
+            self.assertEqual(qa.main(["glossary", str(src), "--min-count", "2", "--out", str(out_h)]), 0)
+            txt = out_h.read_text(encoding="utf-8")
+            self.assertIn("<!DOCTYPE html>", txt)
+            self.assertIn("Stim Pack", txt)
 
     def test_stats_billable_volume_and_quote_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

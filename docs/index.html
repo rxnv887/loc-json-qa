@@ -3,7 +3,1606 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Localization QA Report — loc-json-qa v1.3.0</title>
+<meta name="description" content="loc-json-qa v1.3.1 — Offline zero-dependency Localization QA checker, RU MTPE / AI-cliché & homoglyph linter, and billable volume calculator.">
+<title>loc-json-qa v1.3.1 — Interactive Localization QA &amp; MTPE Playground</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117' stroke='%2358a6ff' stroke-width='2'/%3E%3Cpath d='M8 11h7M8 16h10M8 21h6' stroke='%23e6edf3' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 19l3 3 5-6' fill='none' stroke='%233fb950' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c2128;
+    --inset: #090d13;
+    --border: #30363d;
+    --border-soft: #21262d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+    --blue-bg: rgba(88, 166, 255, 0.13);
+    --green-bg: rgba(63, 185, 80, 0.14);
+    --red-bg: rgba(248, 81, 73, 0.15);
+    --amber-bg: rgba(210, 153, 34, 0.16);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+
+  .app { max-width: 1240px; margin: 0 auto; padding: 18px 20px 56px; }
+
+  /* Top Studio Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 38px; height: 38px;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #161b22 0%, #0d1117 100%);
+    border: 1px solid var(--border);
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.15) inset;
+  }
+  .brand-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand-title h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; font-family: var(--mono); }
+  .ver-badge {
+    font-family: var(--mono);
+    font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+    background: var(--blue-bg); color: var(--blue);
+    border: 1px solid rgba(88, 166, 255, 0.35);
+  }
+  .brand-sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+  .meta-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .proof-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px;
+  }
+  .proof-chip strong { color: var(--text); font-weight: 600; }
+  .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .gh-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 600;
+    padding: 5px 12px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .gh-link:hover { border-color: var(--blue); color: var(--blue); text-decoration: none; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 5px;
+  }
+  .tab-btn {
+    flex: 1 1 180px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 13px; font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+  .tab-btn.active {
+    background: var(--bg);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  .tab-btn.active svg { color: var(--blue); }
+  .tab-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .tab-btn.active .tab-count { color: var(--blue); border-color: rgba(88, 166, 255, 0.35); background: var(--blue-bg); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Toolbar & Controls */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .seg {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .seg button {
+    background: transparent; border: none; border-radius: 6px;
+    padding: 5px 11px; font-size: 12px; font-weight: 600;
+    color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--blue); color: var(--blue); }
+  .btn.primary { background: rgba(88, 166, 255, 0.16); border-color: rgba(88, 166, 255, 0.5); color: var(--blue); }
+  .btn.primary:hover { background: rgba(88, 166, 255, 0.24); }
+  .btn.success { background: var(--green-bg); border-color: rgba(63, 185, 80, 0.45); color: var(--green); }
+  .btn.success:hover { background: rgba(63, 185, 80, 0.24); }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+
+  .ctrl-inline {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 4px 9px;
+  }
+  .ctrl-inline label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); font-weight: 500; }
+  .ctrl-inline input[type="range"] { width: 76px; accent-color: var(--blue); cursor: pointer; }
+  .ctrl-inline input[type="number"] {
+    width: 52px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 5px; padding: 2px 5px; font-family: var(--mono); font-size: 12px; color: var(--text); text-align: center;
+  }
+  .ctrl-inline input[type="checkbox"] { accent-color: var(--blue); cursor: pointer; margin: 0; }
+  .mono-val { font-family: var(--mono); color: var(--blue); font-weight: 600; }
+
+  /* Editor Grid */
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 270px;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .editor-grid.csv-mode { grid-template-columns: 1fr 310px; }
+  .editor-grid.two-col { grid-template-columns: 1.35fr 1fr; }
+  .editor-box {
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .editor-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 11px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .editor-head .hint { font-weight: 400; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  textarea.code-area {
+    width: 100%;
+    height: 182px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    padding: 10px 12px;
+    background: var(--inset);
+    color: var(--text);
+    font: 12.5px/1.5 var(--mono);
+    tab-size: 2;
+  }
+  textarea.code-area:focus { box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.45); }
+  textarea.code-area.tall { flex: 1; min-height: 248px; height: auto; }
+
+  .error-banner {
+    display: none;
+    background: var(--red-bg);
+    border: 1px solid rgba(248, 81, 73, 0.45);
+    color: #ffa198;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  .error-banner.show { display: block; }
+
+  /* KPIs */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpis.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpis.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+  }
+  .kpi .num { font-size: 23px; font-weight: 700; line-height: 1.15; font-family: var(--mono); letter-spacing: -0.02em; }
+  .kpi .lbl { color: var(--muted); font-size: 11px; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .kpi.err .num { color: var(--red); }
+  .kpi.warn .num { color: var(--amber); }
+  .kpi.ok .num { color: var(--green); }
+  .kpi.blue .num { color: var(--blue); }
+
+  /* Filter Pills & Search */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .pill {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .pill:hover { border-color: var(--blue); color: var(--blue); }
+  .pill.active { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+  input.search {
+    flex: 1 1 210px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  input.search:focus { border-color: var(--blue); }
+
+  /* Finding Cards */
+  .cards { display: flex; flex-direction: column; gap: 9px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 15px;
+  }
+  .card[data-sev="ERROR"] { border-left-color: var(--red); }
+  .card[data-sev="WARN"] { border-left-color: var(--amber); }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .badge {
+    font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px;
+    letter-spacing: 0.03em; font-family: var(--mono);
+  }
+  .badge.err { background: var(--red-bg); color: var(--red); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); }
+  .badge.ok { background: var(--green-bg); color: var(--green); }
+  .code-tag {
+    font-family: var(--mono); font-size: 11.5px;
+    color: var(--blue); background: var(--blue-bg);
+    padding: 2px 7px; border-radius: 5px;
+  }
+  .path { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; }
+  .msg { margin: 4px 0 7px; font-size: 13.5px; }
+  .kv { font-size: 12.5px; margin-top: 4px; color: var(--muted); line-height: 1.5; }
+  .kv .k { font-weight: 600; color: var(--text); margin-right: 4px; }
+  code.inline {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(110, 118, 129, 0.18);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--text);
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .hl-match {
+    background: rgba(210, 153, 34, 0.28);
+    border-bottom: 1px solid var(--amber);
+    color: #fff;
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .hl-latin {
+    background: rgba(248, 81, 73, 0.35);
+    border: 1px solid var(--red);
+    color: #ffdcd7;
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 700;
+  }
+  .empty-state {
+    padding: 28px 20px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* Tab 2 Summary & Rules Reference */
+  .lint-side {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+  }
+  .box h3 {
+    margin: 0 0 10px;
+    font-size: 13.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .summary-list { display: grid; gap: 6px; font-size: 12.5px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border-soft); }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .lbl { color: var(--muted); }
+  .summary-row .val { font-family: var(--mono); font-weight: 600; }
+
+  .preview-lines {
+    background: var(--inset);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font: 12px/1.6 var(--mono);
+    max-height: 158px;
+    overflow: auto;
+  }
+  .pline { display: flex; gap: 8px; padding: 2px 4px; border-radius: 4px; }
+  .pline.has-err { background: rgba(248, 81, 73, 0.11); }
+  .pline.has-warn { background: rgba(210, 153, 34, 0.09); }
+  .pline.clean { color: var(--muted); }
+  .pline .lno { color: var(--muted); min-width: 24px; text-align: right; user-select: none; }
+
+  details.rules-drawer {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+  details.rules-drawer summary {
+    cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text);
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.rules-drawer summary::-webkit-details-marker { display: none; }
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .rule-chip {
+    font-size: 12px;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border-soft);
+    color: var(--muted);
+  }
+  .rule-chip.hit { border-color: rgba(210, 153, 34, 0.5); color: var(--amber); background: var(--amber-bg); }
+
+  /* Tab 3 Stats & Chart */
+  .stats-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .bar-row { display: grid; grid-template-columns: 98px 1fr 82px; align-items: center; gap: 10px; font-size: 12.5px; }
+  .bar-label { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+  .bar-track { height: 12px; background: var(--inset); border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), #79c0ff); border-radius: 999px; transition: width 0.25s ease; }
+  .bar-val { font-family: var(--mono); text-align: right; color: var(--text); font-size: 12px; }
+
+  .quote-card {
+    background: linear-gradient(155deg, rgba(63, 185, 80, 0.1), rgba(88, 166, 255, 0.06));
+    border: 1px solid rgba(63, 185, 80, 0.35);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+    margin-top: 10px;
+  }
+  .quote-amount { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--green); line-height: 1.15; }
+  .quote-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .quote-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+  .quote-controls input[type="number"] {
+    width: 96px; background: var(--inset); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 9px; font-family: var(--mono); font-size: 13px; color: var(--text);
+  }
+  .cli-preview {
+    margin-top: 10px;
+    background: var(--inset);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font: 12px/1.45 var(--mono);
+    color: var(--blue);
+    word-break: break-all;
+  }
+
+  /* Tab 4 Case Study & Quickstart */
+  .case-hero {
+    background: linear-gradient(135deg, rgba(88, 166, 255, 0.1), rgba(63, 185, 80, 0.06) 60%, var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+  }
+  .case-hero-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .case-hero h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.02em; }
+  .case-hero p { margin: 0; color: var(--muted); max-width: 720px; font-size: 13.5px; }
+  .case-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+  .two-col-cards { display: grid; grid-template-columns: 1.06fr 1fr; gap: 12px; margin-bottom: 14px; align-items: start; }
+  .two-col-cards > .box { min-width: 0; overflow-x: auto; }
+  .snippet-list { display: flex; flex-direction: column; gap: 10px; }
+  .snippet {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .snippet-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 12.5px; font-weight: 600;
+  }
+  .snippet pre {
+    margin: 0;
+    padding: 11px 13px;
+    background: var(--inset);
+    font: 12px/1.6 var(--mono);
+    color: #c9d1d9;
+    overflow-x: auto;
+  }
+  .rule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rule-table th, .rule-table td {
+    text-align: left; padding: 7px 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .rule-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  footer {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    color: var(--muted); font-size: 12px;
+  }
+
+  @media (max-width: 980px) {
+    .editor-grid, .editor-grid.csv-mode, .editor-grid.two-col, .stats-layout, .two-col-cards { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpis.cols-4, .kpis.cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .app { padding: 12px 12px 42px; }
+    .tab-btn { flex: 1 1 140px; font-size: 12px; padding: 7px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 6h8M4 12h10M4 18h6" stroke="#e6edf3" stroke-width="2" stroke-linecap="round"/>
+          <path d="M14 16l2.6 2.6L21 13" stroke="#3fb950" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <h1>loc-json-qa</h1>
+          <span class="ver-badge">v1.3.1</span>
+        </div>
+        <div class="brand-sub">Open-source Python LQA CLI &amp; Offline Browser Playground &middot; EN &rarr; RU QA, MTPE Linting &amp; Billable Stats</div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <span class="proof-chip"><span class="dot-ok"></span><strong>24/24</strong> unit tests</span>
+      <span class="proof-chip">Python <strong>3.9+</strong> (CI 3.11–3.13) &middot; <strong>0</strong> deps</span>
+      <span class="proof-chip"><strong>~84 ms</strong> / 5,961 strings</span>
+      <a class="gh-link" href="https://github.com/rxnv887/loc-json-qa" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        rxnv887/loc-json-qa
+      </a>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="tabs" role="tablist" aria-label="Playground workspaces">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="qa">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Live LQA Checker
+      <span class="tab-count" id="badge-qa">0</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="lint">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      RU MTPE &amp; Homoglyph Linter
+      <span class="tab-count" id="badge-lint">0</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="stats">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      Volume &amp; Quote Calculator
+      <span class="tab-count" id="badge-stats">0w</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="case">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>
+      Case Study &amp; CLI Quickstart
+    </button>
+  </nav>
+
+  <!-- ==================== TAB 1: LIVE LQA CHECKER ==================== -->
+  <section class="panel active" id="panel-qa" role="tabpanel">
+    <div class="toolbar">
+      <div class="tool-group">
+        <div class="seg" role="group" aria-label="Input format">
+          <button type="button" id="mode-json" class="active">JSON Pair</button>
+          <button type="button" id="mode-csv">Bilingual CSV</button>
+        </div>
+        <button type="button" class="btn" id="btn-sample-json">Load Game JSON Sample</button>
+        <button type="button" class="btn" id="btn-sample-csv">Load Bilingual CSV Sample</button>
+      </div>
+
+      <div class="tool-group">
+        <div class="ctrl-inline" title="Flag target strings longer than max-ratio x source (0 disables)">
+          <span>--max-ratio</span>
+          <input type="range" id="qa-ratio-range" min="0" max="4" step="0.1" value="1.8">
+          <input type="number" id="qa-ratio-num" min="0" max="10" step="0.1" value="1.8">
+        </div>
+        <div class="ctrl-inline" title="Allow unclosed rich-text tags that run to end of string">
+          <label><input type="checkbox" id="qa-allow-unclosed"> --allow-unclosed-tags</label>
+        </div>
+        <div class="ctrl-inline" title="Ignore newline count differences">
+          <label><input type="checkbox" id="qa-ignore-nl"> --ignore-newlines</label>
+        </div>
+        <button type="button" class="btn primary" id="btn-run-qa">Run LQA</button>
+        <button type="button" class="btn success" id="btn-export-qa">Export HTML Report</button>
+      </div>
+    </div>
+
+    <div class="editor-grid" id="qa-editor-grid">
+      <div class="editor-box" id="box-qa-src">
+        <div class="editor-head">
+          <span>Source JSON (EN)</span>
+          <span class="hint">en_v1.json</span>
+        </div>
+        <textarea class="code-area" id="qa-src" spellcheck="false" aria-label="Source JSON"></textarea>
+      </div>
+
+      <div class="editor-box" id="box-qa-tgt">
+        <div class="editor-head">
+          <span>Target JSON (RU)</span>
+          <span class="hint">ru_v1.json</span>
+        </div>
+        <textarea class="code-area" id="qa-tgt" spellcheck="false" aria-label="Target JSON"></textarea>
+      </div>
+
+      <div class="editor-box" id="box-qa-csv" style="display:none;">
+        <div class="editor-head">
+          <span>Bilingual CSV Table</span>
+          <span class="hint">key,en,ru (auto-detects , ; \t)</span>
+        </div>
+        <textarea class="code-area" id="qa-csv" spellcheck="false" aria-label="Bilingual CSV"></textarea>
+      </div>
+
+      <div class="editor-box">
+        <div class="editor-head">
+          <span>Optional Glossary</span>
+          <span class="hint">term,var1|var2</span>
+        </div>
+        <textarea class="code-area" id="qa-glossary" spellcheck="false" aria-label="Glossary terms" placeholder="Medkit,аптечк|медкит&#10;Stim Pack,стимулятор|стимпак"></textarea>
+      </div>
+    </div>
+
+    <div class="error-banner" id="qa-error"></div>
+
+    <div class="kpis" id="qa-kpis">
+      <div class="kpi err" id="kpi-qa-err"><div class="num">0</div><div class="lbl">Errors</div></div>
+      <div class="kpi warn" id="kpi-qa-warn"><div class="num">0</div><div class="lbl">Warnings</div></div>
+      <div class="kpi" id="kpi-qa-total"><div class="num">0</div><div class="lbl">Total Findings</div></div>
+      <div class="kpi blue" id="kpi-qa-words"><div class="num">0</div><div class="lbl">Billable Words</div></div>
+      <div class="kpi blue" id="kpi-qa-chars"><div class="num">0</div><div class="lbl">Clean Chars</div></div>
+    </div>
+
+    <div class="filter-bar" id="qa-filters"></div>
+    <div class="cards" id="qa-list"></div>
+  </section>
+
+  <!-- ==================== TAB 2: RU MTPE & HOMOGLYPH LINTER ==================== -->
+  <section class="panel" id="panel-lint" role="tabpanel">
+    <div class="toolbar">
+      <div class="tool-group">
+        <button type="button" class="btn" id="btn-sample-lint">Load AI Draft Sample</button>
+        <button type="button" class="btn" id="btn-clear-lint">Clear</button>
+        <div class="ctrl-inline"><label><input type="checkbox" id="lint-ai" checked> 26 AI Clichés</label></div>
+        <div class="ctrl-inline"><label><input type="checkbox" id="lint-homo" checked> Homoglyphs</label></div>
+        <div class="ctrl-inline"><label><input type="checkbox" id="lint-typo" checked> Typography</label></div>
+        <div class="ctrl-inline"><label><input type="checkbox" id="lint-tags" checked> Inline Tags</label></div>
+        <div class="ctrl-inline" title="Allow unclosed rich-text tags that run to end of line">
+          <label><input type="checkbox" id="lint-allow-unclosed"> --allow-unclosed-tags</label>
+        </div>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="btn primary" id="btn-run-lint">Run Lint</button>
+        <button type="button" class="btn success" id="btn-export-lint">Export HTML Report</button>
+      </div>
+    </div>
+
+    <div class="editor-grid two-col">
+      <div class="editor-box">
+        <div class="editor-head">
+          <span>RU Draft Text / Markdown (Live Checking)</span>
+          <span class="hint">100% client-side &middot; exact CLI parity</span>
+        </div>
+        <textarea class="code-area tall" id="lint-input" spellcheck="false" aria-label="RU draft text to lint"></textarea>
+      </div>
+
+      <div class="lint-side">
+        <div class="box">
+          <h3>
+            <span>Clean-Text Summary</span>
+            <span class="badge ok" id="lint-health-badge">CLEAN</span>
+          </h3>
+          <div class="summary-list" id="lint-summary"></div>
+        </div>
+        <div class="box">
+          <h3><span>Line Status Map</span><span class="hint" style="font-weight:400;color:var(--muted);font-size:11px;">red = error &middot; amber = warn</span></h3>
+          <div class="preview-lines" id="lint-line-map"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis cols-4" id="lint-kpis">
+      <div class="kpi err" id="kpi-lint-err"><div class="num">0</div><div class="lbl">Errors (Homoglyph / Tag)</div></div>
+      <div class="kpi warn" id="kpi-lint-warn"><div class="num">0</div><div class="lbl">Warnings (Cliché / Typo)</div></div>
+      <div class="kpi" id="kpi-lint-total"><div class="num">0</div><div class="lbl">Total Findings</div></div>
+      <div class="kpi blue" id="kpi-lint-rules"><div class="num">0 / 26</div><div class="lbl">AI Cliché Rules Hit</div></div>
+    </div>
+
+    <div class="filter-bar" id="lint-filters"></div>
+    <div class="cards" id="lint-list"></div>
+
+    <details class="rules-drawer">
+      <summary>
+        <span>Inspect all 26 deterministic RU AI-cliché &amp; EN-calque patterns (parity with loc_json_qa.py)</span>
+        <span style="color:var(--blue);font-size:12px;">Toggle list</span>
+      </summary>
+      <div class="rules-grid" id="lint-rules-grid"></div>
+    </details>
+  </section>
+
+  <!-- ==================== TAB 3: VOLUME & QUOTE CALCULATOR ==================== -->
+  <section class="panel" id="panel-stats" role="tabpanel">
+    <div class="toolbar">
+      <div class="tool-group">
+        <div class="seg" role="group" aria-label="Stats input format">
+          <button type="button" class="active" data-sfmt="auto">Auto-detect</button>
+          <button type="button" data-sfmt="json">JSON</button>
+          <button type="button" data-sfmt="csv">CSV</button>
+          <button type="button" data-sfmt="text">Plain Text</button>
+        </div>
+        <button type="button" class="btn" id="btn-stats-sample-json">Load Game JSON Sample</button>
+        <button type="button" class="btn" id="btn-stats-sample-csv">Load CSV Sample</button>
+        <button type="button" class="btn" id="btn-stats-sample-txt">Load Text Sample</button>
+      </div>
+      <div class="tool-group">
+        <span class="proof-chip">Detected: <strong id="stats-detected">JSON</strong></span>
+      </div>
+    </div>
+
+    <div class="stats-layout">
+      <div class="editor-box">
+        <div class="editor-head">
+          <span>Input Payload (JSON, CSV, or Plain Text)</span>
+          <span class="hint">strips &lt;tags&gt;, {vars}, %s before billing</span>
+        </div>
+        <textarea class="code-area tall" id="stats-input" spellcheck="false" aria-label="Payload for billable volume stats"></textarea>
+      </div>
+
+      <div class="box">
+        <h3><span>Live Quote Estimator</span><span class="hint" style="font-weight:400;color:var(--muted);font-size:11.5px;">matches CLI stats</span></h3>
+        <div class="quote-controls">
+          <div class="seg" role="group" aria-label="Currency">
+            <button type="button" id="cur-rub" class="active">RUB</button>
+            <button type="button" id="cur-usd">USD</button>
+          </div>
+          <div class="seg" role="group" aria-label="Billing unit">
+            <button type="button" id="unit-1k" class="active">Per 1k clean chars</button>
+            <button type="button" id="unit-word">Per word</button>
+          </div>
+          <input type="number" id="quote-rate" min="0" step="0.01" value="150" aria-label="Billing rate">
+        </div>
+        <div class="preset-row">
+          <button type="button" class="btn sm" data-preset="RUB,1k,150">150 RUB / 1k</button>
+          <button type="button" class="btn sm" data-preset="RUB,1k,250">250 RUB / 1k</button>
+          <button type="button" class="btn sm" data-preset="USD,word,0.04">$0.04 / word</button>
+          <button type="button" class="btn sm" data-preset="USD,word,0.07">$0.07 / word</button>
+        </div>
+
+        <div class="quote-card">
+          <div class="quote-amount" id="quote-amount">0.00 RUB</div>
+          <div class="quote-sub" id="quote-breakdown">0 clean chars at 150 RUB / 1k chars</div>
+        </div>
+
+        <div class="cli-preview" id="stats-cli-cmd">python3 loc_json_qa.py stats input.json --rate-1k 150 --currency RUB</div>
+      </div>
+    </div>
+
+    <div class="error-banner" id="stats-error"></div>
+
+    <div class="kpis cols-6" id="stats-kpis">
+      <div class="kpi"><div class="num" id="st-strings">0</div><div class="lbl">Strings</div><div class="sub" id="st-nonempty">0 non-empty</div></div>
+      <div class="kpi blue"><div class="num" id="st-words">0</div><div class="lbl">Billable Words</div><div class="sub">markup stripped</div></div>
+      <div class="kpi ok"><div class="num" id="st-clean-sp">0</div><div class="lbl">Clean Chars</div><div class="sub">with spaces</div></div>
+      <div class="kpi"><div class="num" id="st-clean-nosp">0</div><div class="lbl">No Spaces</div><div class="sub">clean chars</div></div>
+      <div class="kpi"><div class="num" id="st-raw">0</div><div class="lbl">Raw Chars</div><div class="sub" id="st-markup-pct">0% markup</div></div>
+      <div class="kpi warn"><div class="num" id="st-tokens">0</div><div class="lbl">Tags &amp; Vars</div><div class="sub" id="st-avg-max">avg 0 / max 0</div></div>
+    </div>
+
+    <div class="box">
+      <h3>
+        <span>String Length Distribution (Clean Chars)</span>
+        <span class="hint" style="font-weight:400;color:var(--muted);font-family:var(--mono);font-size:12px;" id="st-dist-summary">0 non-empty strings</span>
+      </h3>
+      <div class="bar-chart" id="stats-bars"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: CASE STUDY & CLI QUICKSTART ==================== -->
+  <section class="panel" id="panel-case" role="tabpanel">
+    <div class="case-hero">
+      <div class="case-hero-top">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span class="ver-badge">Shipped Production Case Study</span>
+            <span class="badge ok">v1.0.7 &middot; 8 Releases</span>
+          </div>
+          <h2>CasualtiesUnknown-RU — Full EN &rarr; RU Game Localization</h2>
+          <p>
+            Maintain and use <code>loc-json-qa</code> across the full EN &rarr; RU localization of
+            <strong>Casualties: Unknown</strong> (nested game JSON strings, inline rich-text tags, medical/tactical
+            glossary, and keyless dialogue arrays across patches). Benchmarked end-to-end on the real production
+            localization payload in <strong>83.8 ms</strong> using zero external packages.
+          </p>
+        </div>
+      </div>
+      <div class="case-links">
+        <a class="btn primary" href="https://github.com/rxnv887/loc-json-qa" target="_blank" rel="noopener">loc-json-qa Repository</a>
+        <a class="btn" href="https://github.com/rxnv887/loc-json-qa/releases" target="_blank" rel="noopener">CLI Releases (v1.3.1)</a>
+        <a class="btn success" href="https://github.com/rxnv887/CasualtiesUnknown-RU" target="_blank" rel="noopener">CasualtiesUnknown-RU Repo</a>
+        <a class="btn" href="https://rxnv887.github.io/CasualtiesUnknown-RU/" target="_blank" rel="noopener">CU.ARC Interactive Portal</a>
+      </div>
+    </div>
+
+    <div class="kpis cols-6">
+      <div class="kpi blue"><div class="num">5,961</div><div class="lbl">Strings</div><div class="sub">full game JSON</div></div>
+      <div class="kpi blue"><div class="num">38,997</div><div class="lbl">Billable Words</div><div class="sub">markup excluded</div></div>
+      <div class="kpi ok"><div class="num">267,764</div><div class="lbl">Clean Chars</div><div class="sub">with spaces</div></div>
+      <div class="kpi warn"><div class="num">870</div><div class="lbl">Tags &amp; Vars</div><div class="sub">verified intact</div></div>
+      <div class="kpi ok"><div class="num">4,450+</div><div class="lbl">Downloads</div><div class="sub">8 releases (v1.0.7)</div></div>
+      <div class="kpi"><div class="num">83.8 ms</div><div class="lbl">CLI Runtime</div><div class="sub">24/24 unit tests</div></div>
+    </div>
+
+    <div class="two-col-cards">
+      <div class="box">
+        <h3><span>CLI Quickstart (Python 3.9+ stdlib, 0 deps)</span></h3>
+        <div class="snippet-list">
+          <div class="snippet">
+            <div class="snippet-head">
+              <span>1. LQA on JSON, Bilingual CSV, Directories &amp; Rich-Text Tags</span>
+              <button type="button" class="btn sm copy-btn" data-copy="cmd-qa">Copy</button>
+            </div>
+            <pre id="cmd-qa">python3 loc_json_qa.py qa examples/en_v1.json examples/ru_v1.json --out qa_report.html
+python3 loc_json_qa.py qa examples/loc_bilingual.csv --glossary examples/glossary.csv --out qa.csv
+python3 loc_json_qa.py qa docs/en/ docs/ru/ --max-ratio 1.6 --strict --out dir_qa.json
+python3 loc_json_qa.py qa en.json ru.json --allow-unclosed-tags --out game_lqa.html</pre>
+          </div>
+
+          <div class="snippet">
+            <div class="snippet-head">
+              <span>2. RU MTPE, AI-Cliché &amp; Homoglyph Linting</span>
+              <button type="button" class="btn sm copy-btn" data-copy="cmd-lint">Copy</button>
+            </div>
+            <pre id="cmd-lint">python3 loc_json_qa.py lint examples/sample_ai_draft.md --out lint_report.html
+python3 loc_json_qa.py lint draft.md --strict --out lint_report.md</pre>
+          </div>
+
+          <div class="snippet">
+            <div class="snippet-head">
+              <span>3. Billable Volume, Quote Estimation, Patch Diff &amp; Glossary</span>
+              <button type="button" class="btn sm copy-btn" data-copy="cmd-stats">Copy</button>
+            </div>
+            <pre id="cmd-stats">python3 loc_json_qa.py stats examples/en_v1.json --rate-1k 150 --currency RUB
+python3 loc_json_qa.py stats localization_folder/ --rate-word 0.04 --currency USD --out quote.json
+python3 loc_json_qa.py diff examples/en_v1.json examples/en_v2.json -t examples/ru_v1.json --out diff.html
+python3 loc_json_qa.py glossary examples/loc_bilingual.csv --min-count 1 --out glossary_draft.csv</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3><span>Engine Rule Matrix (loc-json-qa v1.3.1)</span></h3>
+        <table class="rule-table">
+          <thead>
+            <tr><th>Rule Code</th><th>Severity</th><th>Checks</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="code-tag">missing_key</span></td><td><span class="badge err">ERROR</span></td><td>Source string or file absent in target</td></tr>
+            <tr><td><span class="code-tag">empty_translation</span></td><td><span class="badge err">ERROR</span></td><td>Non-empty source mapped to blank target</td></tr>
+            <tr><td><span class="code-tag">placeholder_mismatch</span></td><td><span class="badge err">ERROR</span></td><td>Altered <code>{var}</code>, <code>%s/%d</code>, <code>\n</code>, or inline tags (<code>&lt;a href="..."&gt;</code>, <code>&lt;span class="..."&gt;</code>, <code>&lt;color=#fff&gt;</code>)</td></tr>
+            <tr><td><span class="code-tag">unbalanced_tag</span></td><td><span class="badge err">ERROR</span></td><td>Unclosed/overlapping inline tags (<code>--allow-unclosed-tags</code> supported)</td></tr>
+            <tr><td><span class="code-tag">url_mismatch</span></td><td><span class="badge err">ERROR</span></td><td>Dropped or modified <code>http(s)://</code> URLs</td></tr>
+            <tr><td><span class="code-tag">mixed_script</span></td><td><span class="badge err">ERROR</span></td><td>Latin/Cyrillic homoglyph letters inside one word</td></tr>
+            <tr><td><span class="code-tag">glossary_mismatch</span></td><td><span class="badge warn">WARN</span></td><td>Approved glossary term missing when source term appears</td></tr>
+            <tr><td><span class="code-tag">untranslated</span></td><td><span class="badge warn">WARN</span></td><td>Target identical to source (skips numbers/tokens)</td></tr>
+            <tr><td><span class="code-tag">length_expansion</span></td><td><span class="badge warn">WARN</span></td><td>Target exceeds <code>--max-ratio</code> UI expansion limit</td></tr>
+            <tr><td><span class="code-tag">ai_cliche</span></td><td><span class="badge warn">WARN</span></td><td>26 deterministic RU AI-slop &amp; EN-calque patterns</td></tr>
+            <tr><td><span class="code-tag">double_space</span> / <span class="code-tag">repeated_word</span></td><td><span class="badge warn">WARN</span></td><td>Spacing glitches, stray space before punctuation, duplicate words</td></tr>
+            <tr><td><span class="code-tag">extra_key</span></td><td><span class="badge warn">WARN</span></td><td>Stale key left in target but absent in source</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><strong>loc-json-qa v1.3.1</strong> &middot; 100% self-contained single-file playground (zero external scripts, zero network fonts, works offline).</span>
+    <span>Maintained by <a href="https://github.com/rxnv887" target="_blank" rel="noopener">rxnv887</a> &middot; MIT License</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const VERSION = "1.3.1";
+
+  // =========================================================================
+  // EXACT ENGINE PORT OF loc_json_qa.py v1.3.1 (Unicode/Cyrillic-safe regexes)
+  // =========================================================================
+  const WORD_CLS = "[A-Za-zА-Яа-яЁё0-9_]";
+  const WB_L = `(?<!${WORD_CLS})`;
+  const WB_R = `(?!${WORD_CLS})`;
+
+  function cyrBoundaryRe(body) {
+    return new RegExp(WB_L + body.replace(/\\w/g, WORD_CLS) + WB_R, "i");
+  }
+
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  const PLACEHOLDER_PATTERNS = [
+    /\{[^{}\s]+(?::[^{}\s]+)?\}/g,                                     // {0}, {name}, {count:d}
+    /%(?:\([^)]+\))?[-+#0 ]*\d*(?:\.\d+)?[diouxXeEfFgGcrs%]/g,         // %s, %d, %.1f
+    /<\/?[A-Za-z][A-Za-z0-9_-]*(?:\s+[^<>]*|=[^>\s]+)?\s*\/?>/g,       // <color=#fff>, <a href="...">, <span class="...">, </b>
+    /\n/g                                                               // explicit line breaks
+  ];
+
+  // Matches Python re.compile(r"^[\d\s\W_vV.%+-]+$") — true when string contains no letters other than v/V
+  const SKIP_UNTRANSLATED_RE = /^(?:[^\p{L}]|[vV])+$/u;
+  const URL_RE = /https?:\/\/[^\s)"'<>]+/g;
+  const INLINE_CODE_RE = /`[^`\n]+`/g;
+
+  const PAIRED_TAG_RE = /<(\/?)([A-Za-z][A-Za-z0-9_-]*)(?:[^>]*)?>/g;
+  const VOID_TAGS = new Set(["br", "hr", "img", "input", "meta", "link", "wbr", "area", "base", "col", "embed", "source"]);
+  const TRACKED_PAIRED_TAGS = new Set(["color", "b", "i", "u", "s", "a", "strong", "em", "code", "span", "size"]);
+
+  // Exact 26 deterministic RU AI-slop, bureaucratic clichés, and EN-to-RU calques
+  const AI_CLICHE_RULES = [
+    ["ai_cliche", "«в современном мире»", cyrBoundaryRe("в\\s+современн\\w+\\s+мир\\w*")],
+    ["ai_cliche", "«в быстро меняющемся мире»", cyrBoundaryRe("в\\s+быстро\\s+меняющ\\w+\\s+мир\\w*")],
+    ["ai_cliche", "«в эпоху ... технологий»", cyrBoundaryRe("в\\s+эпох\\w+\\s+\\w+\\s+технолог\\w*")],
+    ["ai_cliche", "«важно отметить»", cyrBoundaryRe("важно\\s+(?:отметить|подчеркнуть|понимать)")],
+    ["ai_cliche", "«следует отметить/подчеркнуть»", cyrBoundaryRe("следует\\s+(?:отметить|подчеркнуть|учитывать)")],
+    ["ai_cliche", "«не стоит забывать»", cyrBoundaryRe("не\\s+стоит\\s+забывать")],
+    ["ai_cliche", "«давайте разберёмся»", cyrBoundaryRe("давайте\\s+(?:разбер[её]мся|рассмотрим|поговорим)")],
+    ["ai_cliche", "«является ключевым / играет ключевую роль»", cyrBoundaryRe("(?:является\\s+ключев\\w+|играет\\s+ключев\\w+\\s+роль)")],
+    ["ai_cliche", "«погрузитесь в / окунитесь в»", cyrBoundaryRe("(?:погрузитесь|окунитесь)\\s+в")],
+    ["ai_cliche", "«откройте для себя»", cyrBoundaryRe("откройте\\s+для\\s+себя")],
+    ["ai_cliche", "«на сегодняшний день»", cyrBoundaryRe("на\\s+сегодняшн\\w+\\s+день")],
+    ["ai_cliche", "«на данный момент времени»", cyrBoundaryRe("на\\s+данн\\w+\\s+момент\\s+времени")],
+    ["ai_cliche", "«подводя итог / в заключение»", cyrBoundaryRe("(?:подводя\\s+итог\\w*|в\\s+заключение\\s+(?:стоит|можно|хочется))")],
+    ["ai_cliche", "«широкий спектр»", cyrBoundaryRe("широк\\w+\\s+спектр\\w*")],
+    ["ai_cliche", "«уникальная возможность»", cyrBoundaryRe("уникальн\\w+\\s+возможност\\w*")],
+    ["ai_cliche", "«индивидуальный подход»", cyrBoundaryRe("индивидуальн\\w+\\s+подход\\w*")],
+    ["ai_cliche", "«не просто ..., а ...»", cyrBoundaryRe("это\\s+не\\s+просто\\s+[^.!?\\n]{2,50},\\s*а")],
+    ["ai_cliche", "«вывести на новый уровень»", cyrBoundaryRe("выв(?:ест|ед|од)\\w*\\s+[^.!?\\n]{0,30}на\\s+нов\\w+\\s+уровен\\w*")],
+    ["ai_cliche", "«бесшовный опыт / интеграция»", cyrBoundaryRe("бесшовн\\w+\\s+(?:опыт\\w*|интеграц\\w+|взаимодейств\\w+)")],
+    ["ai_cliche", "«незаменимый инструмент»", cyrBoundaryRe("незаменим\\w+\\s+инструмент\\w*")],
+    ["ai_cliche", "«комплексное решение»", cyrBoundaryRe("комплексн\\w+\\s+решен\\w+")],
+    ["ai_cliche", "«в конечном счёте / в конце дня»", cyrBoundaryRe("(?:в\\s+конечн\\w+\\s+сч[её]те|в\\s+конце\\s+дня)")],
+    ["ai_cliche", "«кардинально меняет / революционизирует»", cyrBoundaryRe("(?:кардинально\\s+меняет|революционизиру\\w+)")],
+    ["ai_cliche", "«открывает новые горизонты / двери»", cyrBoundaryRe("откр(?:ыва|о)\\w*\\s+(?:нов\\w+\\s+горизонт\\w*|двер\\w+\\s+в)")],
+    ["ai_cliche", "«осуществлять + существительное» (канцеляризм)", cyrBoundaryRe("осуществл\\w+\\s+(?:поддержк\\w+|контрол\\w+|проверк\\w+|редактур\\w+|перевод\\w*|доставк\\w+)")],
+    ["ai_cliche", "«в рамках данного» (канцеляризм)", cyrBoundaryRe("в\\s+рамках\\s+данн\\w+")]
+  ];
+
+  const DOUBLE_SPACE_RE = /[^\n ] {2,}[^\n ]/;
+  const SPACE_BEFORE_PUNCT_RE = /\s+[,.;:!?](?:\s|$)/;
+  const REPEATED_WORD_RE = new RegExp(WB_L + "([A-Za-zА-Яа-яЁё]+)\\s+\\1" + WB_R, "i");
+  const ALPHA_WORD_RE = /[A-Za-zА-Яа-яЁё]+/g;
+  const HAS_LATIN_RE = /[A-Za-z]/;
+  const HAS_CYRILLIC_RE = /[А-Яа-яЁё]/;
+
+  function flattenStrings(data, prefix = "", out = {}) {
+    if (data === null || data === undefined) return out;
+    if (Array.isArray(data)) {
+      data.forEach((val, idx) => flattenStrings(val, `${prefix}[${idx}]`, out));
+    } else if (typeof data === "object") {
+      Object.keys(data).forEach((key) => {
+        const child = prefix ? `${prefix}.${key}` : String(key);
+        flattenStrings(data[key], child, out);
+      });
+    } else if (typeof data === "string") {
+      out[prefix] = data;
+    }
+    return out;
+  }
+
+  function extractTokens(text) {
+    const counts = new Map();
+    for (const pat of PLACEHOLDER_PATTERNS) {
+      pat.lastIndex = 0;
+      let m;
+      while ((m = pat.exec(text)) !== null) {
+        if (m[0] === "%%") continue;
+        counts.set(m[0], (counts.get(m[0]) || 0) + 1);
+      }
+    }
+    return counts;
+  }
+
+  function extractUrls(text) {
+    const counts = new Map();
+    URL_RE.lastIndex = 0;
+    let m;
+    while ((m = URL_RE.exec(text)) !== null) {
+      counts.set(m[0], (counts.get(m[0]) || 0) + 1);
+    }
+    return counts;
+  }
+
+  function diffCounters(a, b) {
+    const missing = [];
+    const added = [];
+    const allKeys = new Set([...a.keys(), ...b.keys()]);
+    for (const k of allKeys) {
+      const ca = a.get(k) || 0;
+      const cb = b.get(k) || 0;
+      if (ca > cb) {
+        for (let i = 0; i < ca - cb; i++) missing.push(k);
+      } else if (cb > ca) {
+        for (let i = 0; i < cb - ca; i++) added.push(k);
+      }
+    }
+    return { missing, added };
+  }
+
+  function formatPyList(arr) {
+    return "[" + arr.map((s) => "'" + s.replace(/\n/g, "\\n") + "'").join(", ") + "]";
+  }
+
+  function findUnbalancedTags(text, allowUnclosedTags = false) {
+    const stack = [];
+    const problems = [];
+    PAIRED_TAG_RE.lastIndex = 0;
+    let m;
+    while ((m = PAIRED_TAG_RE.exec(text)) !== null) {
+      const full = m[0];
+      const isClose = Boolean(m[1]);
+      const tag = m[2].toLowerCase();
+      if (VOID_TAGS.has(tag) || full.endsWith("/>") || !TRACKED_PAIRED_TAGS.has(tag)) continue;
+      if (!isClose) {
+        stack.push(tag);
+      } else {
+        if (stack.length && stack[stack.length - 1] === tag) {
+          stack.pop();
+        } else {
+          const idx = stack.indexOf(tag);
+          if (idx !== -1) {
+            problems.push(`overlapping closing </${tag}>`);
+            stack.splice(idx, 1);
+          } else {
+            problems.push(`unexpected closing </${tag}>`);
+          }
+        }
+      }
+    }
+    if (!allowUnclosedTags) {
+      for (const unclosed of stack) {
+        problems.push(`unclosed <${unclosed}>`);
+      }
+    }
+    return problems;
+  }
+
+  function findMixedScriptWords(text) {
+    let cleaned = text.replace(PAIRED_TAG_RE, " ");
+    cleaned = cleaned.replace(URL_RE, " ");
+    cleaned = cleaned.replace(INLINE_CODE_RE, " ");
+    const bad = [];
+    ALPHA_WORD_RE.lastIndex = 0;
+    let m;
+    while ((m = ALPHA_WORD_RE.exec(cleaned)) !== null) {
+      const w = m[0];
+      if (HAS_LATIN_RE.test(w) && HAS_CYRILLIC_RE.test(w)) bad.push(w);
+    }
+    return bad;
+  }
+
+  function stripMarkupForBilling(text) {
+    let cleaned = text;
+    for (let i = 0; i < 3; i++) {
+      cleaned = cleaned.replace(PLACEHOLDER_PATTERNS[i], "");
+    }
+    return cleaned.replace(/\s+/g, " ").trim();
+  }
+
+  function computeVolumeStats(dataMap) {
+    const flat = flattenStrings(dataMap);
+    const values = Object.values(flat);
+    let nonEmpty = 0;
+    let words = 0;
+    let rawChars = 0;
+    let cleanSp = 0;
+    let cleanNoSp = 0;
+    let tokensTotal = 0;
+    let maxLen = 0;
+    const buckets = { "<=20": 0, "21-80": 0, "81-200": 0, ">200": 0 };
+
+    for (const text of values) {
+      rawChars += text.length;
+      for (const v of extractTokens(text).values()) tokensTotal += v;
+      const clean = stripMarkupForBilling(text);
+      if (!clean) continue;
+      nonEmpty += 1;
+      words += clean.split(/\s+/).filter(Boolean).length;
+      const clen = clean.length;
+      cleanSp += clen;
+      cleanNoSp += clean.replace(/\s+/g, "").length;
+      if (clen > maxLen) maxLen = clen;
+      if (clen <= 20) buckets["<=20"] += 1;
+      else if (clen <= 80) buckets["21-80"] += 1;
+      else if (clen <= 200) buckets["81-200"] += 1;
+      else buckets[">200"] += 1;
+    }
+
+    const avgLen = nonEmpty ? Math.round((cleanSp / nonEmpty) * 10) / 10 : 0;
+    return {
+      strings: values.length,
+      nonEmpty,
+      words,
+      rawChars,
+      cleanSp,
+      cleanNoSp,
+      tokensTotal,
+      avgLen,
+      maxLen,
+      buckets
+    };
+  }
+
+  // RFC-4180 CSV parser with delimiter auto-detection (, ; \t)
+  function detectCsvDelimiter(raw) {
+    const firstLine = (raw.split(/\r?\n/).find((l) => l.trim().length > 0) || "");
+    const cands = [",", ";", "\t"];
+    let best = ",";
+    let bestCount = -1;
+    for (const d of cands) {
+      let inQ = false;
+      let count = 0;
+      for (let i = 0; i < firstLine.length; i++) {
+        const ch = firstLine[i];
+        if (ch === '"') inQ = !inQ;
+        else if (!inQ && ch === d) count++;
+      }
+      if (count > bestCount) {
+        bestCount = count;
+        best = d;
+      }
+    }
+    return bestCount > 0 ? best : ",";
+  }
+
+  function parseCsvRows(raw) {
+    const text = raw.replace(/^\uFEFF/, "");
+    if (!text.trim()) return [];
+    const delim = detectCsvDelimiter(text);
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delim) {
+          row.push(field);
+          field = "";
+        } else if (ch === "\r") {
+          if (text[i + 1] === "\n") i++;
+          row.push(field);
+          if (row.some((cell) => cell.length > 0)) rows.push(row);
+          row = [];
+          field = "";
+        } else if (ch === "\n") {
+          row.push(field);
+          if (row.some((cell) => cell.length > 0)) rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+    }
+    row.push(field);
+    if (row.some((cell) => cell.length > 0)) rows.push(row);
+    return rows;
+  }
+
+  function pickColIdx(headers, candidates, fallbackIdx) {
+    const lower = headers.map((h) => h.trim().toLowerCase());
+    for (const c of candidates) {
+      const idx = lower.indexOf(c);
+      if (idx !== -1) return idx;
+    }
+    return fallbackIdx < headers.length ? fallbackIdx : 0;
+  }
+
+  function parseBilingualCsv(raw) {
+    const rows = parseCsvRows(raw);
+    if (rows.length < 2) throw new Error("Bilingual CSV needs a header row and at least 1 data row.");
+    const headers = rows[0].map((h) => h.trim());
+    if (headers.length < 2) throw new Error("Bilingual CSV must have at least 2 columns (e.g. key,en,ru or en,ru).");
+
+    const srcMap = {};
+    const tgtMap = {};
+
+    if (headers.length === 2) {
+      const sIdx = pickColIdx(headers, ["source", "en", "original", "english", "src"], 0);
+      const tIdx = pickColIdx(headers, ["target", "ru", "translation", "tgt"], 1);
+      for (let i = 1; i < rows.length; i++) {
+        const key = `row:${i + 1}`;
+        srcMap[key] = rows[i][sIdx] ?? "";
+        tgtMap[key] = rows[i][tIdx] ?? "";
+      }
+      return { srcMap, tgtMap };
+    }
+
+    const kIdx = pickColIdx(headers, ["key", "id", "path", "string_id", "name"], 0);
+    const sIdx = pickColIdx(headers, ["source", "en", "original", "english", "src"], 1);
+    const tIdx = pickColIdx(headers, ["target", "ru", "translation", "tgt"], 2);
+    for (let i = 1; i < rows.length; i++) {
+      const key = (rows[i][kIdx] || "").trim() || `row:${i + 1}`;
+      srcMap[key] = rows[i][sIdx] ?? "";
+      tgtMap[key] = rows[i][tIdx] ?? "";
+    }
+    return { srcMap, tgtMap };
+  }
+
+  function parseGlossary(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("{")) {
+      const obj = JSON.parse(trimmed);
+      const gl = {};
+      for (const [k, v] of Object.entries(obj)) {
+        const term = String(k).trim();
+        if (!term) continue;
+        const vars = Array.isArray(v)
+          ? v.map((x) => String(x).trim()).filter(Boolean)
+          : String(v).split("|").map((x) => x.trim()).filter(Boolean);
+        if (vars.length) gl[term] = vars;
+      }
+      return Object.keys(gl).length ? gl : null;
+    }
+
+    const rows = parseCsvRows(trimmed);
+    if (!rows.length) return null;
+    let start = 0;
+    const h0 = (rows[0][0] || "").trim().toLowerCase();
+    const h1 = (rows[0][1] || "").trim().toLowerCase();
+    if (["source", "en", "term", "original", "src"].includes(h0) && ["target", "ru", "translation", "allowed", "tgt"].includes(h1)) {
+      start = 1;
+    }
+    const gl = {};
+    for (let i = start; i < rows.length; i++) {
+      const term = (rows[i][0] || "").trim();
+      const rawT = (rows[i][1] || "").trim();
+      if (!term || !rawT) continue;
+      const vars = rawT.split("|").map((x) => x.trim()).filter(Boolean);
+      if (vars.length) gl[term] = vars;
+    }
+    return Object.keys(gl).length ? gl : null;
+  }
+
+  function runQA(sourceData, targetData, opts = {}) {
+    const {
+      maxRatio = 1.8,
+      minLen = 8,
+      checkNewlines = true,
+      glossary = null,
+      checkUrls = true,
+      allowUnclosedTags = false
+    } = opts;
+
+    const srcMap = flattenStrings(sourceData);
+    const tgtMap = flattenStrings(targetData);
+    const issues = [];
+
+    const compiledGlossary = [];
+    if (glossary) {
+      for (const [term, variants] of Object.entries(glossary)) {
+        const pat = new RegExp(WB_L + escapeRegExp(term) + WB_R, "i");
+        compiledGlossary.push([term, pat, variants]);
+      }
+    }
+
+    for (const [path, srcVal] of Object.entries(srcMap)) {
+      if (!(path in tgtMap)) {
+        issues.push({
+          severity: "ERROR",
+          code: "missing_key",
+          path,
+          message: "Key is present in source but missing in target.",
+          source: srcVal,
+          target: ""
+        });
+        continue;
+      }
+
+      const tgtVal = tgtMap[path];
+
+      if (srcVal.trim() && !tgtVal.trim()) {
+        issues.push({
+          severity: "ERROR",
+          code: "empty_translation",
+          path,
+          message: "Target translation is empty.",
+          source: srcVal,
+          target: tgtVal
+        });
+        continue;
+      }
+
+      if (
+        srcVal.trim() &&
+        tgtVal.trim() === srcVal.trim() &&
+        srcVal.trim().length >= 4 &&
+        !SKIP_UNTRANSLATED_RE.test(srcVal.trim())
+      ) {
+        issues.push({
+          severity: "WARN",
+          code: "untranslated",
+          path,
+          message: "Target string is identical to source.",
+          source: srcVal,
+          target: tgtVal
+        });
+      }
+
+      const srcTokens = extractTokens(srcVal);
+      const tgtTokens = extractTokens(tgtVal);
+      if (!checkNewlines) {
+        srcTokens.delete("\n");
+        tgtTokens.delete("\n");
+      }
+      const tokenDiff = diffCounters(srcTokens, tgtTokens);
+      if (tokenDiff.missing.length || tokenDiff.added.length) {
+        const parts = [];
+        if (tokenDiff.missing.length) parts.push(`missing ${formatPyList(tokenDiff.missing)}`);
+        if (tokenDiff.added.length) parts.push(`unexpected ${formatPyList(tokenDiff.added)}`);
+        issues.push({
+          severity: "ERROR",
+          code: "placeholder_mismatch",
+          path,
+          message: `Placeholder/tag mismatch: ${parts.join(", ")}.`,
+          source: srcVal,
+          target: tgtVal
+        });
+      }
+
+      const unbalanced = findUnbalancedTags(tgtVal, allowUnclosedTags);
+      if (unbalanced.length) {
+        issues.push({
+          severity: "ERROR",
+          code: "unbalanced_tag",
+          path,
+          message: `Unbalanced inline markup tag(s): ${unbalanced.join(", ")}.`,
+          source: srcVal,
+          target: tgtVal
+        });
+      }
+
+      if (checkUrls) {
+        const uDiff = diffCounters(extractUrls(srcVal), extractUrls(tgtVal));
+        if (uDiff.missing.length || uDiff.added.length) {
+          const uParts = [];
+          if (uDiff.missing.length) uParts.push(`missing ${formatPyList(uDiff.missing)}`);
+          if (uDiff.added.length) uParts.push(`unexpected ${formatPyList(uDiff.added)}`);
+          issues.push({
+            severity: "ERROR",
+            code: "url_mismatch",
+            path,
+            message: `URL mismatch: ${uParts.join(", ")}.`,
+            source: srcVal,
+            target: tgtVal
+          });
+        }
+      }
+
+      if (compiledGlossary.length) {
+        const tgtLower = tgtVal.toLowerCase();
+        for (const [term, pat, variants] of compiledGlossary) {
+          if (pat.test(srcVal)) {
+            if (!variants.some((v) => tgtLower.includes(v.toLowerCase()))) {
+              issues.push({
+                severity: "WARN",
+                code: "glossary_mismatch",
+                path,
+                message: `Glossary term '${term}' found in source, expected one of ${formatPyList(variants)} in target.`,
+                source: srcVal,
+                target: tgtVal
+              });
+            }
+          }
+        }
+      }
+
+      if (srcVal.length >= minLen && maxRatio > 0) {
+        const ratio = tgtVal.length / srcVal.length;
+        if (ratio > maxRatio) {
+          issues.push({
+            severity: "WARN",
+            code: "length_expansion",
+            path,
+            message: `Target is ${ratio.toFixed(2)}x longer than source (${tgtVal.length} vs ${srcVal.length} chars; limit ${maxRatio.toFixed(2)}x).`,
+            source: srcVal,
+            target: tgtVal
+          });
+        }
+      }
+    }
+
+    for (const [path, tgtVal] of Object.entries(tgtMap)) {
+      if (!(path in srcMap)) {
+        issues.push({
+          severity: "WARN",
+          code: "extra_key",
+          path,
+          message: "Key exists in target but not in source.",
+          source: "",
+          target: tgtVal
+        });
+      }
+    }
+
+    return issues;
+  }
+
+  function runLint(items, opts = {}) {
+    const {
+      checkAi = true,
+      checkTypo = true,
+      checkTags = true,
+      checkHomoglyphs = true,
+      allowUnclosedTags = false
+    } = opts;
+    const issues = [];
+    const hitRules = new Set();
+
+    for (const [path, text] of Object.entries(items)) {
+      if (!text.trim()) continue;
+
+      if (checkAi) {
+        AI_CLICHE_RULES.forEach(([code, label, pattern], idx) => {
+          const m = pattern.exec(text);
+          if (m) {
+            hitRules.add(idx);
+            issues.push({
+              severity: "WARN",
+              code,
+              path,
+              message: `AI/bureaucratic cliché detected (${label}): '${m[0]}'.`,
+              source: "",
+              target: text.trim(),
+              highlight: m[0]
+            });
+          }
+        });
+      }
+
+      if (checkTypo) {
+        if (DOUBLE_SPACE_RE.test(text)) {
+          issues.push({
+            severity: "WARN",
+            code: "double_space",
+            path,
+            message: "Multiple consecutive spaces detected.",
+            source: "",
+            target: text.trim(),
+            highlight: "  "
+          });
+        }
+        const sp = SPACE_BEFORE_PUNCT_RE.exec(text);
+        if (sp) {
+          issues.push({
+            severity: "WARN",
+            code: "space_before_punct",
+            path,
+            message: `Stray space before punctuation: '${sp[0].trim()}'.`,
+            source: "",
+            target: text.trim(),
+            highlight: sp[0]
+          });
+        }
+        const rep = REPEATED_WORD_RE.exec(text);
+        if (rep) {
+          issues.push({
+            severity: "WARN",
+            code: "repeated_word",
+            path,
+            message: `Repeated consecutive word: '${rep[0]}'.`,
+            source: "",
+            target: text.trim(),
+            highlight: rep[0]
+          });
+        }
+      }
+
+      if (checkHomoglyphs) {
+        const mixed = findMixedScriptWords(text);
+        if (mixed.length) {
+          issues.push({
+            severity: "ERROR",
+            code: "mixed_script",
+            path,
+            message: `Mixed Latin/Cyrillic homoglyph word(s): ${mixed.slice(0, 5).join(", ")}.`,
+            source: "",
+            target: text.trim(),
+            homoglyphs: mixed.slice(0, 5)
+          });
+        }
+      }
+
+      if (checkTags) {
+        const unbalanced = findUnbalancedTags(text, allowUnclosedTags);
+        if (unbalanced.length) {
+          issues.push({
+            severity: "ERROR",
+            code: "unbalanced_tag",
+            path,
+            message: `Unbalanced inline markup tag(s): ${unbalanced.join(", ")}.`,
+            source: "",
+            target: text.trim()
+          });
+        }
+      }
+    }
+
+    return { issues, hitRules };
+  }
+
+  // Standalone offline HTML report builder (matches format_qa_html in loc_json_qa.py)
+  function buildStandaloneHtmlReport(issues, sourceName, targetName, title) {
+    const errors = issues.filter((i) => i.severity === "ERROR").length;
+    const warns = issues.filter((i) => i.severity === "WARN").length;
+    const codeCounts = new Map();
+    issues.forEach((i) => codeCounts.set(i.code, (codeCounts.get(i.code) || 0) + 1));
+    const generated = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
+
+    const codePills = [...codeCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([c, n]) => `<button class="pill" data-code="${escapeHtml(c)}">${escapeHtml(c)} (${n})</button>`)
+      .join("");
+
+    const cardsHtml = issues.length
+      ? issues.map((issue) => {
+          const sevCls = issue.severity === "ERROR" ? "err" : "warn";
+          const srcBlock = issue.source
+            ? `<div class="kv"><span class="k">Source:</span> <code>${escapeHtml(issue.source)}</code></div>`
+            : "";
+          const tgtBlock = issue.target
+            ? `<div class="kv"><span class="k">Target:</span> <code>${escapeHtml(issue.target)}</code></div>`
+            : "";
+          return (
+            `<article class="card" data-sev="${issue.severity}" data-code="${escapeHtml(issue.code)}">` +
+            `<div class="card-head"><span class="badge ${sevCls}">${issue.severity}</span>` +
+            `<span class="code-tag">${escapeHtml(issue.code)}</span>` +
+            `<span class="path">${escapeHtml(issue.path)}</span></div>` +
+            `<p class="msg">${escapeHtml(issue.message)}</p>${srcBlock}${tgtBlock}</article>`
+          );
+        }).join("")
+      : `<div class="empty">All checks passed — 0 issues found.</div>`;
+
+    const metaTgt = targetName && targetName !== sourceName ? ` &rarr; <code>${escapeHtml(targetName)}</code>` : "";
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)} — loc-json-qa v${VERSION}</title>
 <style>
   :root { --bg:#0d1117; --surface:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --err:#f85149; --warn:#d29922; --ok:#3fb950; --accent:#58a6ff; }
   * { box-sizing:border-box; }
@@ -40,27 +1639,26 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>Localization QA Report</h1>
-      <div class="sub">Input: <code>en_v1.json</code> &rarr; <code>ru_v1.json</code></div>
+      <h1>${escapeHtml(title)}</h1>
+      <div class="sub">Input: <code>${escapeHtml(sourceName)}</code>${metaTgt}</div>
     </div>
-    <div class="sub">loc-json-qa v1.3.0 &middot; 2026-12-26 19:46 UTC</div>
+    <div class="sub">loc-json-qa v${VERSION} &middot; ${generated}</div>
   </header>
   <section class="kpis">
-    <div class="kpi err"><div class="num">4</div><div class="lbl">Errors</div></div>
-    <div class="kpi warn"><div class="num">3</div><div class="lbl">Warnings</div></div>
-    <div class="kpi"><div class="num">7</div><div class="lbl">Total Findings</div></div>
-    <div class="kpi"><div class="num">5</div><div class="lbl">Rule Types Hit</div></div>
+    <div class="kpi ${errors ? "err" : "ok"}"><div class="num">${errors}</div><div class="lbl">Errors</div></div>
+    <div class="kpi ${warns ? "warn" : "ok"}"><div class="num">${warns}</div><div class="lbl">Warnings</div></div>
+    <div class="kpi"><div class="num">${issues.length}</div><div class="lbl">Total Findings</div></div>
+    <div class="kpi"><div class="num">${codeCounts.size}</div><div class="lbl">Rule Types Hit</div></div>
   </section>
   <div class="controls">
-    <button class="pill active" data-sev="ALL">All (7)</button>
-    <button class="pill" data-sev="ERROR">Errors (4)</button>
-    <button class="pill" data-sev="WARN">Warnings (3)</button>
-    <button class="pill" data-code="placeholder_mismatch">placeholder_mismatch (2)</button><button class="pill" data-code="missing_key">missing_key (2)</button><button class="pill" data-code="length_expansion">length_expansion (1)</button><button class="pill" data-code="untranslated">untranslated (1)</button><button class="pill" data-code="extra_key">extra_key (1)</button>
+    <button class="pill active" data-sev="ALL">All (${issues.length})</button>
+    <button class="pill" data-sev="ERROR">Errors (${errors})</button>
+    <button class="pill" data-sev="WARN">Warnings (${warns})</button>
+    ${codePills}
     <input class="search" id="q" type="search" placeholder="Filter by key, message, or text...">
   </div>
-  <main id="list"><article class="card" data-sev="WARN" data-code="length_expansion"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">length_expansion</span><span class="path">ui.save_exit</span></div><p class="msg">Target is 4.62x longer than source (60 vs 13 chars; limit 1.80x).</p><div class="kv"><span class="k">Source:</span> <code>Save and Exit</code></div><div class="kv"><span class="k">Target:</span> <code>Сохранить текущий прогресс и немедленно выйти в главное меню</code></div></article><article class="card" data-sev="ERROR" data-code="placeholder_mismatch"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">placeholder_mismatch</span><span class="path">ui.confirm_delete</span></div><p class="msg">Placeholder/tag mismatch: missing [&#x27;{slot}&#x27;].</p><div class="kv"><span class="k">Source:</span> <code>Delete save slot {slot}?</code></div><div class="kv"><span class="k">Target:</span> <code>Удалить слот сохранения?</code></div></article><article class="card" data-sev="WARN" data-code="untranslated"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">untranslated</span><span class="path">items.stim_pack.name</span></div><p class="msg">Target string is identical to source.</p><div class="kv"><span class="k">Source:</span> <code>Stim Pack</code></div><div class="kv"><span class="k">Target:</span> <code>Stim Pack</code></div></article><article class="card" data-sev="ERROR" data-code="placeholder_mismatch"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">placeholder_mismatch</span><span class="path">items.stim_pack.desc</span></div><p class="msg">Placeholder/tag mismatch: missing [&#x27;&lt;color=#e05a47&gt;&#x27;, &#x27;&lt;/color&gt;&#x27;, &#x27;\n&#x27;].</p><div class="kv"><span class="k">Source:</span> <code>Recommended dose: &lt;color=#e05a47&gt;%d ml&lt;/color&gt;.
-Do not stack.</code></div><div class="kv"><span class="k">Target:</span> <code>Рекомендуемая доза: %d мл. Не суммировать.</code></div></article><article class="card" data-sev="ERROR" data-code="missing_key"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">missing_key</span><span class="path">pauseQuotes[0]</span></div><p class="msg">Key is present in source but missing in target.</p><div class="kv"><span class="k">Source:</span> <code>Check your supplies before descending.</code></div></article><article class="card" data-sev="ERROR" data-code="missing_key"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">missing_key</span><span class="path">pauseQuotes[1]</span></div><p class="msg">Key is present in source but missing in target.</p><div class="kv"><span class="k">Source:</span> <code>Pain is a signal, not a timer.</code></div></article><article class="card" data-sev="WARN" data-code="extra_key"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">extra_key</span><span class="path">legacy_unused_key</span></div><p class="msg">Key exists in target but not in source.</p><div class="kv"><span class="k">Target:</span> <code>Старая строка из бета-версии</code></div></article></main>
-  <footer>Generated offline by loc-json-qa v1.3.0 (zero external dependencies)</footer>
+  <main id="list">${cardsHtml}</main>
+  <footer>Generated offline by loc-json-qa v${VERSION} (zero external dependencies)</footer>
 </div>
 <script>
 (() => {
@@ -69,25 +1667,763 @@ Do not stack.</code></div><div class="kv"><span class="k">Target:</span> <code>�
   const cards = Array.from(document.querySelectorAll(".card"));
   function apply() {
     const needle = (q.value || "").toLowerCase();
-    cards.forEach(c => {
+    cards.forEach((c) => {
       const okSev = sev === "ALL" || c.dataset.sev === sev;
       const okCode = !code || c.dataset.code === code;
       const okQ = !needle || c.textContent.toLowerCase().includes(needle);
       c.style.display = (okSev && okCode && okQ) ? "" : "none";
     });
   }
-  document.querySelectorAll(".pill[data-sev]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".pill[data-sev]").forEach((b) => b.addEventListener("click", () => {
     sev = b.dataset.sev; code = "";
-    document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".pill").forEach((x) => x.classList.remove("active"));
     b.classList.add("active"); apply();
   }));
-  document.querySelectorAll(".pill[data-code]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".pill[data-code]").forEach((b) => b.addEventListener("click", () => {
     code = (code === b.dataset.code) ? "" : b.dataset.code; sev = "ALL";
-    document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".pill").forEach((x) => x.classList.remove("active"));
     if (code) b.classList.add("active"); else document.querySelector('.pill[data-sev="ALL"]').classList.add("active");
     apply();
   }));
   q.addEventListener("input", apply);
+})();
+<\/script>
+</body>
+</html>`;
+  }
+
+  function triggerHtmlExport(filename, htmlString) {
+    const blob = new Blob([htmlString], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // =========================================================================
+  // REAL BUILT-IN SAMPLES (from examples/ in loc-json-qa v1.3.1)
+  // =========================================================================
+  const SAMPLE_EN_JSON = `{
+  "version": "1.0.0",
+  "ui": {
+    "play": "Play",
+    "settings": "Settings",
+    "save_exit": "Save and Exit",
+    "confirm_delete": "Delete save slot {slot}?"
+  },
+  "items": {
+    "bandage": {
+      "name": "Bandage",
+      "desc": "Stops bleeding. Restores <color=#4caf50>+{amount}%</color> limb health."
+    },
+    "stim_pack": {
+      "name": "Stim Pack",
+      "desc": "Recommended dose: <color=#e05a47>%d ml</color>.\\nDo not stack."
+    }
+  },
+  "pauseQuotes": [
+    "Check your supplies before descending.",
+    "Pain is a signal, not a timer."
+  ]
+}`;
+
+  const SAMPLE_RU_JSON = `{
+  "version": "1.0.0",
+  "ui": {
+    "play": "Играть",
+    "settings": "Настройки",
+    "save_exit": "Сохранить текущий прогресс и немедленно выйти в главное меню",
+    "confirm_delete": "Удалить слот сохранения?"
+  },
+  "items": {
+    "bandage": {
+      "name": "Бинт",
+      "desc": "Останавливает кровотечение. Восстанавливает <color=#4caf50>+{amount}%</color> здоровья конечности."
+    },
+    "stim_pack": {
+      "name": "Stim Pack",
+      "desc": "Рекомендуемая доза: %d мл. Не суммировать."
+    }
+  },
+  "legacy_unused_key": "Старая строка из бета-версии"
+}`;
+
+  const SAMPLE_CSV = `key,en,ru
+ui.save,Save,Сохранить
+ui.confirm_delete,Delete save slot {slot}?,Удалить слот сохранения?
+item.medkit,Use Medkit to stop bleeding.,Используй бинт для остановки кровотечения.
+item.stim,Recommended dose: <color=#e05a47>%d ml</color>.,Рекомендуемая доза: <color=#e05a47>%d мл</color>.`;
+
+  const SAMPLE_GLOSSARY = `Medkit,аптечк|медкит
+Stim Pack,стимулятор|стимпак`;
+
+  // Contains real Latin 'C' (U+0043) inside "Cистема", AI clichés, EN calques, double space, stray punct space, repeated word, unclosed <b>
+  const SAMPLE_LINT_DRAFT = `# Черновик экрана локализации
+
+В современном мире важно отметить, что Cистема локализации является ключевым фактором качества продукта.
+Давайте разберёмся , как  обеспечить бесшовный опыт и и вывести интерфейс на новый уровень.
+В рамках данного релиза команда осуществляет проверку строк и открывает новые горизонты.
+<b>Нажмите кнопку ниже, чтобы забрать чек-лист.`;
+
+  const SAMPLE_STATS_TEXT = `Stops bleeding and stabilizes fracture pain for {duration} seconds.
+Check your supplies before descending into Sector 4.
+Warning: <color=#e05a47>critical toxicity</color> reached (%d%%).
+Press [E] to inspect medical container.
+A compact trauma kit containing sterile gauze, tourniquet straps, and single-dose painkiller ampoules for extended field runs where evac is unavailable.`;
+
+  // =========================================================================
+  // TAB SWITCHING
+  // =========================================================================
+  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  const panels = {
+    qa: document.getElementById("panel-qa"),
+    lint: document.getElementById("panel-lint"),
+    stats: document.getElementById("panel-stats"),
+    case: document.getElementById("panel-case")
+  };
+
+  function activateTab(target, pushHash = false) {
+    if (!panels[target]) return;
+    tabBtns.forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.entries(panels).forEach(([k, el]) => el.classList.toggle("active", k === target));
+    if (pushHash && history.replaceState) {
+      history.replaceState(null, "", `#${target}`);
+    }
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab, true));
+  });
+
+  const initialHash = (location.hash || "").replace(/^#/, "");
+  if (panels[initialHash]) activateTab(initialHash, false);
+
+  // =========================================================================
+  // SHARED FILTERABLE ISSUE RENDERER
+  // =========================================================================
+  function highlightTargetText(text, issue) {
+    if (issue.homoglyphs && issue.homoglyphs.length) {
+      let html = escapeHtml(text);
+      for (const word of issue.homoglyphs) {
+        const marked = Array.from(word)
+          .map((ch) => (HAS_LATIN_RE.test(ch) ? `<span class="hl-latin" title="Latin U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}">${escapeHtml(ch)}</span>` : escapeHtml(ch)))
+          .join("");
+        html = html.replace(escapeHtml(word), marked);
+      }
+      return html;
+    }
+    if (issue.highlight) {
+      const idx = text.toLowerCase().indexOf(issue.highlight.toLowerCase());
+      if (idx !== -1) {
+        const before = escapeHtml(text.slice(0, idx));
+        const hit = escapeHtml(text.slice(idx, idx + issue.highlight.length));
+        const after = escapeHtml(text.slice(idx + issue.highlight.length));
+        return `${before}<span class="hl-match">${hit}</span>${after}`;
+      }
+    }
+    return escapeHtml(text);
+  }
+
+  function renderFindingsBoard(issues, filterEl, listEl, state) {
+    const errors = issues.filter((i) => i.severity === "ERROR").length;
+    const warns = issues.filter((i) => i.severity === "WARN").length;
+    const codeCounts = new Map();
+    issues.forEach((i) => codeCounts.set(i.code, (codeCounts.get(i.code) || 0) + 1));
+
+    if (state.code && !codeCounts.has(state.code)) {
+      state.code = "";
+    }
+
+    const pills = [
+      `<button type="button" class="pill ${state.sev === "ALL" && !state.code ? "active" : ""}" data-sev="ALL">All (${issues.length})</button>`,
+      `<button type="button" class="pill ${state.sev === "ERROR" && !state.code ? "active" : ""}" data-sev="ERROR">Errors (${errors})</button>`,
+      `<button type="button" class="pill ${state.sev === "WARN" && !state.code ? "active" : ""}" data-sev="WARN">Warnings (${warns})</button>`
+    ];
+
+    [...codeCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([c, n]) => {
+        pills.push(
+          `<button type="button" class="pill ${state.code === c ? "active" : ""}" data-code="${escapeHtml(c)}">${escapeHtml(c)} (${n})</button>`
+        );
+      });
+
+    filterEl.innerHTML = pills.join("") +
+      `<input class="search" type="search" value="${escapeHtml(state.query)}" placeholder="Filter by key, code, message, or text...">`;
+
+    const applyFilter = () => {
+      const needle = state.query.trim().toLowerCase();
+      const filtered = issues.filter((i) => {
+        if (state.sev !== "ALL" && i.severity !== state.sev) return false;
+        if (state.code && i.code !== state.code) return false;
+        if (needle) {
+          const blob = `${i.severity} ${i.code} ${i.path} ${i.message} ${i.source || ""} ${i.target || ""}`.toLowerCase();
+          if (!blob.includes(needle)) return false;
+        }
+        return true;
+      });
+
+      if (!issues.length) {
+        listEl.innerHTML = `<div class="empty-state">All checks passed &mdash; 0 issues found.</div>`;
+        return;
+      }
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state" style="color:var(--muted);">No findings match the current filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((issue) => {
+        const sevCls = issue.severity === "ERROR" ? "err" : "warn";
+        const srcHtml = issue.source
+          ? `<div class="kv"><span class="k">Source:</span><code class="inline">${escapeHtml(issue.source)}</code></div>`
+          : "";
+        const tgtHtml = issue.target
+          ? `<div class="kv"><span class="k">Target:</span><code class="inline">${highlightTargetText(issue.target, issue)}</code></div>`
+          : "";
+        return (
+          `<article class="card" data-sev="${issue.severity}" data-code="${escapeHtml(issue.code)}">` +
+          `<div class="card-head">` +
+          `<span class="badge ${sevCls}">${issue.severity}</span>` +
+          `<span class="code-tag">${escapeHtml(issue.code)}</span>` +
+          `<span class="path">${escapeHtml(issue.path)}</span>` +
+          `</div>` +
+          `<p class="msg">${escapeHtml(issue.message)}</p>` +
+          `${srcHtml}${tgtHtml}` +
+          `</article>`
+        );
+      }).join("");
+    };
+
+    filterEl.querySelectorAll(".pill[data-sev]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.sev = btn.dataset.sev;
+        state.code = "";
+        renderFindingsBoard(issues, filterEl, listEl, state);
+      });
+    });
+
+    filterEl.querySelectorAll(".pill[data-code]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.code = state.code === btn.dataset.code ? "" : btn.dataset.code;
+        state.sev = "ALL";
+        renderFindingsBoard(issues, filterEl, listEl, state);
+      });
+    });
+
+    const searchInput = filterEl.querySelector("input.search");
+    searchInput.addEventListener("input", (e) => {
+      state.query = e.target.value;
+      applyFilter();
+    });
+
+    applyFilter();
+  }
+
+  // =========================================================================
+  // TAB 1: LIVE LQA CHECKER
+  // =========================================================================
+  let qaMode = "json"; // "json" | "csv"
+  let qaLastIssues = [];
+  const qaFilterState = { sev: "ALL", code: "", query: "" };
+
+  const elQaGrid = document.getElementById("qa-editor-grid");
+  const elQaSrc = document.getElementById("qa-src");
+  const elQaTgt = document.getElementById("qa-tgt");
+  const elQaCsv = document.getElementById("qa-csv");
+  const elQaGlossary = document.getElementById("qa-glossary");
+  const elQaErr = document.getElementById("qa-error");
+  const elRatioRange = document.getElementById("qa-ratio-range");
+  const elRatioNum = document.getElementById("qa-ratio-num");
+  const elAllowUnclosed = document.getElementById("qa-allow-unclosed");
+  const elIgnoreNl = document.getElementById("qa-ignore-nl");
+
+  function setQaMode(mode) {
+    qaMode = mode;
+    document.getElementById("mode-json").classList.toggle("active", mode === "json");
+    document.getElementById("mode-csv").classList.toggle("active", mode === "csv");
+    document.getElementById("box-qa-src").style.display = mode === "json" ? "" : "none";
+    document.getElementById("box-qa-tgt").style.display = mode === "json" ? "" : "none";
+    document.getElementById("box-qa-csv").style.display = mode === "csv" ? "" : "none";
+    elQaGrid.classList.toggle("csv-mode", mode === "csv");
+    executeQA();
+  }
+
+  function executeQA() {
+    elQaErr.classList.remove("show");
+    elQaErr.textContent = "";
+
+    let srcData, tgtData, glossary = null;
+    try {
+      if (elQaGlossary.value.trim()) {
+        glossary = parseGlossary(elQaGlossary.value);
+      }
+      if (qaMode === "json") {
+        srcData = JSON.parse(elQaSrc.value);
+        tgtData = JSON.parse(elQaTgt.value);
+      } else {
+        const parsed = parseBilingualCsv(elQaCsv.value);
+        srcData = parsed.srcMap;
+        tgtData = parsed.tgtMap;
+      }
+    } catch (err) {
+      elQaErr.textContent = `Parse error: ${err.message}`;
+      elQaErr.classList.add("show");
+      return;
+    }
+
+    const maxRatio = parseFloat(elRatioNum.value);
+    const issues = runQA(srcData, tgtData, {
+      maxRatio: Number.isFinite(maxRatio) ? maxRatio : 1.8,
+      minLen: 8,
+      checkNewlines: !elIgnoreNl.checked,
+      glossary,
+      checkUrls: true,
+      allowUnclosedTags: elAllowUnclosed.checked
+    });
+    qaLastIssues = issues;
+
+    const vol = computeVolumeStats(srcData);
+    const errs = issues.filter((i) => i.severity === "ERROR").length;
+    const warns = issues.filter((i) => i.severity === "WARN").length;
+
+    const kErr = document.getElementById("kpi-qa-err");
+    kErr.className = `kpi ${errs ? "err" : "ok"}`;
+    kErr.querySelector(".num").textContent = errs.toLocaleString("en-US");
+
+    const kWarn = document.getElementById("kpi-qa-warn");
+    kWarn.className = `kpi ${warns ? "warn" : "ok"}`;
+    kWarn.querySelector(".num").textContent = warns.toLocaleString("en-US");
+
+    document.querySelector("#kpi-qa-total .num").textContent = issues.length.toLocaleString("en-US");
+    document.querySelector("#kpi-qa-words .num").textContent = vol.words.toLocaleString("en-US");
+    document.querySelector("#kpi-qa-chars .num").textContent = vol.cleanSp.toLocaleString("en-US");
+    document.getElementById("badge-qa").textContent = issues.length;
+
+    renderFindingsBoard(
+      issues,
+      document.getElementById("qa-filters"),
+      document.getElementById("qa-list"),
+      qaFilterState
+    );
+  }
+
+  document.getElementById("mode-json").addEventListener("click", () => setQaMode("json"));
+  document.getElementById("mode-csv").addEventListener("click", () => setQaMode("csv"));
+
+  document.getElementById("btn-sample-json").addEventListener("click", () => {
+    elQaSrc.value = SAMPLE_EN_JSON;
+    elQaTgt.value = SAMPLE_RU_JSON;
+    elQaGlossary.value = SAMPLE_GLOSSARY;
+    qaFilterState.sev = "ALL";
+    qaFilterState.code = "";
+    setQaMode("json");
+  });
+
+  document.getElementById("btn-sample-csv").addEventListener("click", () => {
+    elQaCsv.value = SAMPLE_CSV;
+    elQaGlossary.value = SAMPLE_GLOSSARY;
+    qaFilterState.sev = "ALL";
+    qaFilterState.code = "";
+    setQaMode("csv");
+  });
+
+  elRatioRange.addEventListener("input", () => {
+    elRatioNum.value = elRatioRange.value;
+    executeQA();
+  });
+  elRatioNum.addEventListener("input", () => {
+    const v = parseFloat(elRatioNum.value);
+    if (Number.isFinite(v)) elRatioRange.value = Math.min(4, Math.max(0, v));
+    executeQA();
+  });
+  elAllowUnclosed.addEventListener("change", executeQA);
+  elIgnoreNl.addEventListener("change", executeQA);
+  document.getElementById("btn-run-qa").addEventListener("click", executeQA);
+
+  let qaTimer;
+  [elQaSrc, elQaTgt, elQaCsv, elQaGlossary].forEach((el) => {
+    el.addEventListener("input", () => {
+      clearTimeout(qaTimer);
+      qaTimer = setTimeout(executeQA, 220);
+    });
+  });
+
+  document.getElementById("btn-export-qa").addEventListener("click", () => {
+    const srcName = qaMode === "json" ? "source.json" : "bilingual.csv";
+    const tgtName = qaMode === "json" ? "target.json" : "bilingual.csv";
+    const report = buildStandaloneHtmlReport(qaLastIssues, srcName, tgtName, "Localization QA Report");
+    triggerHtmlExport("loc-json-qa-report.html", report);
+  });
+
+  // =========================================================================
+  // TAB 2: LIVE RU MTPE & HOMOGLYPH LINTER
+  // =========================================================================
+  let lintLastIssues = [];
+  const lintFilterState = { sev: "ALL", code: "", query: "" };
+  const elLintInput = document.getElementById("lint-input");
+
+  function executeLint() {
+    const raw = elLintInput.value;
+    const lines = raw.split(/\r?\n/);
+    const items = {};
+    let inFence = false;
+    lines.forEach((line, idx) => {
+      const trimmedLine = line.trim();
+      if (/^(```|~~~)/.test(trimmedLine)) {
+        inFence = !inFence;
+        return;
+      }
+      if (!inFence && trimmedLine) items[`line:${idx + 1}`] = line;
+    });
+
+    const { issues, hitRules } = runLint(items, {
+      checkAi: document.getElementById("lint-ai").checked,
+      checkTypo: document.getElementById("lint-typo").checked,
+      checkTags: document.getElementById("lint-tags").checked,
+      checkHomoglyphs: document.getElementById("lint-homo").checked,
+      allowUnclosedTags: document.getElementById("lint-allow-unclosed").checked
+    });
+    lintLastIssues = issues;
+
+    const errs = issues.filter((i) => i.severity === "ERROR").length;
+    const warns = issues.filter((i) => i.severity === "WARN").length;
+
+    const kErr = document.getElementById("kpi-lint-err");
+    kErr.className = `kpi ${errs ? "err" : "ok"}`;
+    kErr.querySelector(".num").textContent = errs;
+
+    const kWarn = document.getElementById("kpi-lint-warn");
+    kWarn.className = `kpi ${warns ? "warn" : "ok"}`;
+    kWarn.querySelector(".num").textContent = warns;
+
+    document.querySelector("#kpi-lint-total .num").textContent = issues.length;
+    document.querySelector("#kpi-lint-rules .num").textContent = `${hitRules.size} / ${AI_CLICHE_RULES.length}`;
+    document.getElementById("badge-lint").textContent = issues.length;
+
+    // Clean-text summary
+    const vol = computeVolumeStats(items);
+    const flaggedLines = new Set(issues.map((i) => i.path));
+    const nonEmptyLines = Object.keys(items).length;
+    const cleanLines = Math.max(0, nonEmptyLines - flaggedLines.size);
+
+    const healthBadge = document.getElementById("lint-health-badge");
+    if (errs > 0) {
+      healthBadge.className = "badge err";
+      healthBadge.textContent = `${errs} CRITICAL`;
+    } else if (warns > 0) {
+      healthBadge.className = "badge warn";
+      healthBadge.textContent = `${warns} STYLE WARN`;
+    } else {
+      healthBadge.className = "badge ok";
+      healthBadge.textContent = "CLEAN";
+    }
+
+    document.getElementById("lint-summary").innerHTML = `
+      <div class="summary-row"><span class="lbl">Non-empty lines scanned</span><span class="val">${nonEmptyLines}</span></div>
+      <div class="summary-row"><span class="lbl">Clean vs flagged lines</span><span class="val">${cleanLines} clean / ${flaggedLines.size} flagged</span></div>
+      <div class="summary-row"><span class="lbl">Billable words / clean chars</span><span class="val">${vol.words.toLocaleString("en-US")} words &middot; ${vol.cleanSp.toLocaleString("en-US")} chars</span></div>
+      <div class="summary-row"><span class="lbl">Homoglyph words detected</span><span class="val" style="color:${issues.some((i) => i.code === "mixed_script") ? "var(--red)" : "var(--green)"}">${issues.filter((i) => i.code === "mixed_script").length}</span></div>
+    `;
+
+    // Line map
+    const lineSev = new Map();
+    issues.forEach((i) => {
+      const prev = lineSev.get(i.path);
+      if (i.severity === "ERROR" || !prev) lineSev.set(i.path, i.severity);
+    });
+    document.getElementById("lint-line-map").innerHTML = lines
+      .map((line, idx) => {
+        const key = `line:${idx + 1}`;
+        const sev = lineSev.get(key);
+        const cls = sev === "ERROR" ? "has-err" : sev === "WARN" ? "has-warn" : "clean";
+        const preview = line.trim() ? escapeHtml(line.trim().slice(0, 74)) + (line.trim().length > 74 ? "..." : "") : "<em>(empty)</em>";
+        return `<div class="pline ${cls}"><span class="lno">${idx + 1}</span><span>${preview}</span></div>`;
+      })
+      .join("");
+
+    // Render 26-rule chips
+    document.getElementById("lint-rules-grid").innerHTML = AI_CLICHE_RULES
+      .map(([, label], idx) => `<div class="rule-chip ${hitRules.has(idx) ? "hit" : ""}">${idx + 1}. ${escapeHtml(label)}</div>`)
+      .join("");
+
+    renderFindingsBoard(
+      issues,
+      document.getElementById("lint-filters"),
+      document.getElementById("lint-list"),
+      lintFilterState
+    );
+  }
+
+  document.getElementById("btn-sample-lint").addEventListener("click", () => {
+    elLintInput.value = SAMPLE_LINT_DRAFT;
+    lintFilterState.sev = "ALL";
+    lintFilterState.code = "";
+    executeLint();
+  });
+  document.getElementById("btn-clear-lint").addEventListener("click", () => {
+    elLintInput.value = "";
+    executeLint();
+  });
+  document.getElementById("btn-run-lint").addEventListener("click", executeLint);
+  ["lint-ai", "lint-homo", "lint-typo", "lint-tags", "lint-allow-unclosed"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", executeLint);
+  });
+  elLintInput.addEventListener("input", executeLint);
+
+  document.getElementById("btn-export-lint").addEventListener("click", () => {
+    const report = buildStandaloneHtmlReport(lintLastIssues, "draft.md", "draft.md", "MTPE & Style Lint Report");
+    triggerHtmlExport("loc-json-qa-lint-report.html", report);
+  });
+
+  // =========================================================================
+  // TAB 3: BILLABLE VOLUME & QUOTE CALCULATOR
+  // =========================================================================
+  let statsFmt = "auto"; // auto | json | csv | text
+  let quoteCurrency = "RUB";
+  let quoteUnit = "1k"; // "1k" | "word"
+
+  const elStatsInput = document.getElementById("stats-input");
+  const elStatsErr = document.getElementById("stats-error");
+  const elQuoteRate = document.getElementById("quote-rate");
+
+  function parseStatsPayload(raw, forcedFmt) {
+    const trimmed = raw.trim();
+    if (!trimmed) return { detected: "Empty", data: {} };
+
+    const tryJson = () => {
+      const obj = JSON.parse(trimmed);
+      return { detected: "JSON", data: flattenStrings(obj) };
+    };
+
+    const tryCsv = () => {
+      const rows = parseCsvRows(trimmed);
+      if (rows.length < 2 || rows[0].length < 2) throw new Error("CSV needs at least 2 rows and 2 columns.");
+      const headers = rows[0].map((h) => h.trim());
+      const kIdx = pickColIdx(headers, ["key", "id", "path", "string_id", "name"], 0);
+      const vIdx = pickColIdx(headers, ["value", "text", "string", "translation", "target", "ru", "en", "source"], 1);
+      const out = {};
+      for (let i = 1; i < rows.length; i++) {
+        const k = (rows[i][kIdx] || "").trim() || `row:${i + 1}`;
+        out[k] = rows[i][vIdx] ?? "";
+      }
+      return { detected: `CSV (col: ${headers[vIdx]})`, data: out };
+    };
+
+    const asText = () => {
+      const out = {};
+      raw.split(/\r?\n/).forEach((line, idx) => {
+        if (line.trim()) out[`line:${idx + 1}`] = line;
+      });
+      return { detected: "Plain Text", data: out };
+    };
+
+    if (forcedFmt === "json") return tryJson();
+    if (forcedFmt === "csv") return tryCsv();
+    if (forcedFmt === "text") return asText();
+
+    // Auto-detect
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try { return tryJson(); } catch (_) { /* fall through */ }
+    }
+    const firstLine = trimmed.split(/\r?\n/)[0] || "";
+    if (trimmed.includes("\n") && /[,;\t]/.test(firstLine)) {
+      const rows = parseCsvRows(trimmed);
+      const knownHdrs = new Set(["key", "id", "path", "string_id", "name", "source", "target", "en", "ru", "text", "value", "string", "translation"]);
+      if (rows.length >= 2 && rows[0].length >= 2 && rows.every((r) => r.length === rows[0].length)) {
+        const hdr = rows[0].map((c) => c.trim());
+        const hasKnownHdr = hdr.some((c) => knownHdrs.has(c.toLowerCase()));
+        const looksLikeHdr = hdr.every((c) => c.length > 0 && c.length <= 24 && !/[.!?]/.test(c) && c.split(/\s+/).length <= 2);
+        if (hasKnownHdr || looksLikeHdr) {
+          return tryCsv();
+        }
+      }
+    }
+    return asText();
+  }
+
+  function executeStats() {
+    elStatsErr.classList.remove("show");
+    elStatsErr.textContent = "";
+
+    let parsed;
+    try {
+      parsed = parseStatsPayload(elStatsInput.value, statsFmt);
+    } catch (err) {
+      elStatsErr.textContent = `Input error: ${err.message}`;
+      elStatsErr.classList.add("show");
+      return;
+    }
+
+    document.getElementById("stats-detected").textContent = parsed.detected;
+    const st = computeVolumeStats(parsed.data);
+
+    document.getElementById("st-strings").textContent = st.strings.toLocaleString("en-US");
+    document.getElementById("st-nonempty").textContent = `${st.nonEmpty.toLocaleString("en-US")} non-empty`;
+    document.getElementById("st-words").textContent = st.words.toLocaleString("en-US");
+    document.getElementById("st-clean-sp").textContent = st.cleanSp.toLocaleString("en-US");
+    document.getElementById("st-clean-nosp").textContent = st.cleanNoSp.toLocaleString("en-US");
+    document.getElementById("st-raw").textContent = st.rawChars.toLocaleString("en-US");
+    const markupChars = Math.max(0, st.rawChars - st.cleanSp);
+    const markupPct = st.rawChars ? Math.round((markupChars / st.rawChars) * 100) : 0;
+    document.getElementById("st-markup-pct").textContent = `${markupPct}% tags/ws`;
+    document.getElementById("st-tokens").textContent = st.tokensTotal.toLocaleString("en-US");
+    document.getElementById("st-avg-max").textContent = `avg ${st.avgLen} / max ${st.maxLen}`;
+    document.getElementById("st-dist-summary").textContent = `${st.nonEmpty.toLocaleString("en-US")} non-empty strings`;
+    document.getElementById("badge-stats").textContent = `${st.words}w`;
+
+    // Bar chart
+    const bucketEntries = [
+      ["<= 20 chars", st.buckets["<=20"]],
+      ["21–80 chars", st.buckets["21-80"]],
+      ["81–200 chars", st.buckets["81-200"]],
+      ["> 200 chars", st.buckets[">200"]]
+    ];
+    const maxBucket = Math.max(1, ...bucketEntries.map(([, c]) => c));
+    document.getElementById("stats-bars").innerHTML = bucketEntries
+      .map(([lbl, count]) => {
+        const pctWidth = st.nonEmpty ? Math.round((count / maxBucket) * 100) : 0;
+        const share = st.nonEmpty ? Math.round((count / st.nonEmpty) * 100) : 0;
+        return (
+          `<div class="bar-row">` +
+          `<span class="bar-label">${lbl}</span>` +
+          `<div class="bar-track"><div class="bar-fill" style="width:${pctWidth}%"></div></div>` +
+          `<span class="bar-val">${count} (${share}%)</span>` +
+          `</div>`
+        );
+      })
+      .join("");
+
+    // Quote calculation
+    const rate = parseFloat(elQuoteRate.value) || 0;
+    let amount = 0;
+    let breakdown = "";
+    let cliFlag = "";
+    if (quoteUnit === "word") {
+      amount = st.words * rate;
+      breakdown = `${st.words.toLocaleString("en-US")} billable words × ${rate} ${quoteCurrency}/word`;
+      cliFlag = `--rate-word ${rate}`;
+    } else {
+      amount = (st.cleanSp / 1000) * rate;
+      breakdown = `${st.cleanSp.toLocaleString("en-US")} clean chars ÷ 1,000 × ${rate} ${quoteCurrency}/1k chars`;
+      cliFlag = `--rate-1k ${rate}`;
+    }
+
+    const formatted = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById("quote-amount").textContent =
+      quoteCurrency === "USD" ? `$${formatted} USD` : `${formatted} RUB`;
+    document.getElementById("quote-breakdown").textContent = breakdown;
+
+    const extHint = parsed.detected.startsWith("CSV") ? "strings.csv" : parsed.detected === "Plain Text" ? "draft.txt" : "en_v1.json";
+    document.getElementById("stats-cli-cmd").textContent =
+      `python3 loc_json_qa.py stats ${extHint} ${cliFlag} --currency ${quoteCurrency}`;
+  }
+
+  document.querySelectorAll("[data-sfmt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      statsFmt = btn.dataset.sfmt;
+      document.querySelectorAll("[data-sfmt]").forEach((b) => b.classList.toggle("active", b === btn));
+      executeStats();
+    });
+  });
+
+  document.getElementById("btn-stats-sample-json").addEventListener("click", () => {
+    elStatsInput.value = SAMPLE_EN_JSON;
+    executeStats();
+  });
+  document.getElementById("btn-stats-sample-csv").addEventListener("click", () => {
+    elStatsInput.value = SAMPLE_CSV;
+    executeStats();
+  });
+  document.getElementById("btn-stats-sample-txt").addEventListener("click", () => {
+    elStatsInput.value = SAMPLE_STATS_TEXT;
+    executeStats();
+  });
+
+  function setCurrency(cur) {
+    quoteCurrency = cur;
+    document.getElementById("cur-rub").classList.toggle("active", cur === "RUB");
+    document.getElementById("cur-usd").classList.toggle("active", cur === "USD");
+    executeStats();
+  }
+  function setUnit(u) {
+    quoteUnit = u;
+    document.getElementById("unit-1k").classList.toggle("active", u === "1k");
+    document.getElementById("unit-word").classList.toggle("active", u === "word");
+    executeStats();
+  }
+
+  document.getElementById("cur-rub").addEventListener("click", () => {
+    if (quoteCurrency !== "RUB") elQuoteRate.value = quoteUnit === "word" ? "4" : "150";
+    setCurrency("RUB");
+  });
+  document.getElementById("cur-usd").addEventListener("click", () => {
+    if (quoteCurrency !== "USD") elQuoteRate.value = quoteUnit === "word" ? "0.04" : "12";
+    setCurrency("USD");
+  });
+  document.getElementById("unit-1k").addEventListener("click", () => {
+    if (quoteUnit !== "1k") elQuoteRate.value = quoteCurrency === "USD" ? "12" : "150";
+    setUnit("1k");
+  });
+  document.getElementById("unit-word").addEventListener("click", () => {
+    if (quoteUnit !== "word") elQuoteRate.value = quoteCurrency === "USD" ? "0.04" : "4";
+    setUnit("word");
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [cur, unit, rate] = btn.dataset.preset.split(",");
+      elQuoteRate.value = rate;
+      setCurrency(cur);
+      setUnit(unit);
+    });
+  });
+
+  elQuoteRate.addEventListener("input", executeStats);
+  elStatsInput.addEventListener("input", executeStats);
+
+  // =========================================================================
+  // TAB 4: COPY SNIPPETS
+  // =========================================================================
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copy);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    });
+  });
+
+  // =========================================================================
+  // INITIALIZE WITH REAL SAMPLES SO RESULTS APPEAR IMMEDIATELY ON LOAD
+  // =========================================================================
+  elQaSrc.value = SAMPLE_EN_JSON;
+  elQaTgt.value = SAMPLE_RU_JSON;
+  elQaCsv.value = SAMPLE_CSV;
+  elQaGlossary.value = SAMPLE_GLOSSARY;
+  elLintInput.value = SAMPLE_LINT_DRAFT;
+  elStatsInput.value = SAMPLE_EN_JSON;
+
+  executeQA();
+  executeLint();
+  executeStats();
 })();
 </script>
 </body>
