@@ -1,0 +1,5 @@
+key,en,ru
+ui.save,Save,Сохранить
+ui.confirm_delete,Delete save slot {slot}?,Удалить слот сохранения?
+item.medkit,Use Medkit to stop bleeding.,Используй бинт для остановки кровотечения.
+item.stim,Recommended dose: <color=#e05a47>%d ml</color>.,Рекомендуемая доза: <color=#e05a47>%d мл</color>.
