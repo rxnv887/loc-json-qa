@@ -1,22 +1,29 @@
 # loc-json-qa
 
-> **Коротко (RU):** Инструмент командной строки на Python (только стандартная библиотека, 0 внешних зависимостей, 17/17 юнит-тестов) для автоматической проверки качества локализаций (**JSON, CSV, HTML, Markdown, TXT** и целые каталоги), сравнения обновлений между патчами, извлечения глоссария и быстрой проверки RU-черновиков после ИИ (MTPE). Выгружает отчёты в **Markdown, CSV, JSON и автономный интерактивный HTML** (с фильтрами и поиском, работает оффлайн). Создан на базе практического воркфлоу поддержки [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (~5 960 строк / ~39 000 слов, **4 450+ скачиваний** за 8 релизов, `v1.0.7`).
+[![CI](https://github.com/rxnv887/loc-json-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/rxnv887/loc-json-qa/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/rxnv887/loc-json-qa)](https://github.com/rxnv887/loc-json-qa/releases)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Lightweight, zero-dependency Python 3.9+ CLI (**v1.2.0**) for **localization QA (LQA)** across **JSON, CSV, HTML, Markdown, TXT, and full directories**, **patch diffing**, **RU MTPE / AI-slop & homoglyph linting**, and **starter glossary extraction**, with **Markdown, CSV, JSON, and standalone interactive HTML report export**.
+> **Коротко (RU):** Инструмент командной строки на Python (только стандартная библиотека, 0 внешних зависимостей, 20/20 юнит-тестов, GitHub Actions CI) для автоматической проверки качества локализаций (**JSON, CSV, HTML, Markdown, TXT** и целые каталоги), сравнения обновлений между патчами, подсчёта чистого биллингового объёма (`stats`), извлечения глоссария и быстрой проверки RU-черновиков после ИИ (MTPE). Выгружает отчёты в **Markdown, CSV, JSON и автономный интерактивный HTML** (с фильтрами и поиском, работает оффлайн). Создан на базе практического воркфлоу поддержки [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (**5 961 строка / 39 000+ слов, 4 450+ скачиваний** за 8 релизов, `v1.0.7`).
 
-Built from the practical workflow of maintaining [CasualtiesUnknown-RU](https://github.com/rxnv887/CasualtiesUnknown-RU) (an EN → RU indie game localization of ~5,960 strings / ~39,000 words with **4,450+ downloads** across 8 releases, latest `v1.0.7`).
+Lightweight, zero-dependency Python 3.9+ CLI (**v1.3.0**) for **localization QA (LQA)** across **JSON, CSV, HTML, Markdown, TXT, and full directories**, **patch diffing**, **RU MTPE / AI-slop & homoglyph linting**, **starter glossary extraction**, and **billable volume / quote estimation**, with **Markdown, CSV, JSON, and standalone interactive HTML report export**.
+
+- **Live interactive HTML QA report demo:** [rxnv887.github.io/loc-json-qa/](https://rxnv887.github.io/loc-json-qa/)
+
+![loc-json-qa v1.3 CLI and HTML report showcase](docs/assets/cli_showcase.png)
 
 ## Features
 
 ### 1. `qa` — Automated LQA Checks (JSON, CSV, HTML, Markdown, TXT & Directories)
-Compares a translated file against its source, checks a single bilingual CSV table, or batch-scans two directories of matching localization files:
+Compares a translated file against its source, checks a single bilingual CSV table, or batch-scans two directories of matching localization files (supports `--unity-tags` for Unity/TextMeshPro unclosed rich-text tags):
 
 | Code | Severity | What it catches |
 |---|---|---|
 | `missing_key` / `missing_file` | `ERROR` | String (or file in directory batch mode) exists in source but is missing in target |
 | `empty_translation` | `ERROR` | Source string is non-empty, target is blank |
 | `placeholder_mismatch` | `ERROR` | Missing or altered `{var}`, `{0}`, `%s`, `%d`, `\n`, or inline tags like `<color=#fff>` / `</color>` |
-| `unbalanced_tag` | `ERROR` | Unclosed or overlapping inline tags (`<color>`, `<b>`, `<i>`, `<a>`, `<strong>`, etc.) |
+| `unbalanced_tag` | `ERROR` | Unclosed or overlapping inline tags (`<color>`, `<b>`, `<i>`, `<a>`, `<strong>`, etc.; `--unity-tags` relaxes unclosed end-of-string rich text) |
 | `url_mismatch` | `ERROR` | Broken, altered, or dropped `http(s)://` links in HTML/Markdown/UI strings |
 | `glossary_mismatch` | `WARN` | Approved term from `--glossary` (.json/.csv) missing when source term appears |
 | `untranslated` | `WARN` | Target equals source verbatim (skips short/numeric tokens like `OK`, `100%`, `v1.0`, and Markdown code fences) |
@@ -35,8 +42,13 @@ Flags **26 deterministic RU AI-generated clichés & EN calques** («в совр�
 ### 4. `glossary` — Starter Glossary Extractor
 Extracts recurring multi-word Title Case terms, mid-sentence proper nouns, and uppercase acronyms from source JSON/CSV/MD/HTML files (with optional target context preview) to bootstrap a project glossary CSV or JSON.
 
-### 5. Standalone Interactive HTML Reports (`--out report.html`)
+### 5. `stats` — Billable Volume & Instant Quote Calculator
+Calculates exact string count, word count, clean character count (with and without spaces, **excluding JSON keys, inline tags, and format placeholders**), string-length histogram, and optional cost quote (`--rate-1k` or `--rate-word`) across single files or entire localization directories.
+
+### 6. Standalone Interactive HTML Reports (`--out report.html`)
 Export `qa`, `diff`, or `lint` results directly to a single offline dark-mode HTML file with KPI cards, severity/code filter pills, and live text search — zero external scripts or CDNs required.
+
+![Standalone interactive HTML QA report preview](docs/assets/html_report_preview.png)
 
 ## Requirements
 
@@ -51,6 +63,14 @@ Export `qa`, `diff`, or `lint` results directly to a single offline dark-mode HT
 python3 loc_json_qa.py qa examples/en_v1.json examples/ru_v1.json --out qa_report.html
 python3 loc_json_qa.py qa examples/loc_bilingual.csv --glossary examples/glossary.csv --out qa_report.csv
 python3 loc_json_qa.py qa docs/en/ docs/ru/ --max-ratio 1.6 --strict --out dir_qa.json
+python3 loc_json_qa.py qa en.json ru.json --unity-tags --out game_lqa.html
+```
+
+### Calculate billable chars/words and quote estimates
+
+```bash
+python3 loc_json_qa.py stats examples/en_v1.json --rate-1k 150 --currency RUB
+python3 loc_json_qa.py stats localization_folder/ --rate-word 0.03 --currency USD --out quote.json
 ```
 
 ### Diff source files across a patch

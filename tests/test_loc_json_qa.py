@@ -300,6 +300,59 @@ class TestLocJsonQA(unittest.TestCase):
             bi_csv.write_text("key,en,ru\nbtn.save,Save,Сохранить\n", encoding="utf-8")
             self.assertEqual(qa.main(["qa", str(bi_csv)]), 0)
 
+    def test_unity_tags_mode_allows_unclosed_but_catches_unexpected_close(self) -> None:
+        src = {
+            "ok_unity": '<color="green">25 XP',
+            "bad_close": "<b>Warning</b>",
+        }
+        tgt = {
+            "ok_unity": '<color="green">25 опыта',
+            "bad_close": "Внимание</b>",
+        }
+        strict_issues = qa.run_qa(src, tgt, unity_tags=False)
+        unity_issues = qa.run_qa(src, tgt, unity_tags=True)
+        self.assertTrue(any(i.path == "ok_unity" and i.code == "unbalanced_tag" for i in strict_issues))
+        self.assertFalse(any(i.path == "ok_unity" and i.code == "unbalanced_tag" for i in unity_issues))
+        self.assertTrue(any(i.path == "bad_close" and i.code == "unbalanced_tag" for i in unity_issues))
+
+    def test_stats_billable_volume_and_quote_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "game.json"
+            p.write_text(
+                json.dumps({
+                    "ui": {"play": "Play", "desc": "Deal <color=#f00>{dmg}</color> damage\nNow"},
+                    "empty": "   ",
+                }),
+                encoding="utf-8",
+            )
+            stats = qa.compute_volume_stats(qa.load_json(p), rate_1k=200.0, currency="RUB")
+            self.assertEqual(stats.strings, 3)
+            self.assertEqual(stats.non_empty_strings, 2)
+            # Clean text: "Play" (4) + "Deal damage Now" (15) = 19 chars, 4 words
+            self.assertEqual(stats.words, 4)
+            self.assertEqual(stats.clean_chars_with_spaces, 19)
+            self.assertAlmostEqual(stats.quote_amount or 0.0, 3.8, places=2)
+
+            out_json = Path(tmp) / "stats.json"
+            rc = qa.main(["stats", str(p), "--rate-word", "3.5", "--currency", "RUB", "--out", str(out_json)])
+            self.assertEqual(rc, 0)
+            loaded = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["words"], 4)
+            self.assertAlmostEqual(loaded["quote_amount"], 14.0, places=2)
+
+    def test_stats_directory_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / "loc"
+            d.mkdir()
+            (d / "a.json").write_text(json.dumps({"k1": "Hello world"}), encoding="utf-8")
+            (d / "b.csv").write_text("key,text\nk2,Second file text\n", encoding="utf-8")
+            out_md = Path(tmp) / "stats.md"
+            rc = qa.main(["stats", str(d), "--rate-1k", "100", "--out", str(out_md)])
+            self.assertEqual(rc, 0)
+            txt = out_md.read_text(encoding="utf-8")
+            self.assertIn("2 file(s)", txt)
+            self.assertIn("Estimated quote", txt)
+
 
 if __name__ == "__main__":
     unittest.main()

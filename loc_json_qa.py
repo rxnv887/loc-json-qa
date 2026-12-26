@@ -13,6 +13,8 @@ Subcommands:
             Latin/Cyrillic homoglyphs, repeated words, typography glitches, and unbalanced tags.
   glossary  Extract recurring capitalized/domain terms from JSON/CSV sources into a starter
             glossary table (.csv, .json, .md, or standalone interactive .html report).
+  stats     Compute billable localization volume (strings, words, clean chars excluding tags &
+            placeholders, length histogram) and instant quote estimates across files or folders.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 PLACEHOLDER_PATTERNS = [
     re.compile(r"\{[^{}\s]+(?::[^{}\s]+)?\}"),  # {0}, {name}, {count:d}
@@ -133,6 +135,24 @@ class GlossaryCandidate:
     sample_keys: list[str]
     sample_source: str = ""
     sample_target: str = ""
+
+
+@dataclass
+class VolumeStats:
+    files: int
+    strings: int
+    non_empty_strings: int
+    words: int
+    raw_chars: int
+    clean_chars_with_spaces: int
+    clean_chars_no_spaces: int
+    placeholders_and_tags: int
+    avg_clean_len: float
+    max_clean_len: int
+    buckets: dict[str, int]
+    quote_amount: float | None = None
+    quote_unit: str = ""
+    currency: str = "RUB"
 
 
 class _HTMLBlockExtractor(HTMLParser):
@@ -459,8 +479,12 @@ def extract_urls(text: str) -> Counter[str]:
     return Counter(URL_RE.findall(text))
 
 
-def find_unbalanced_tags(text: str) -> list[str]:
-    """Check whether tracked paired inline markup tags (<color>, <b>, <a>, etc.) are balanced."""
+def find_unbalanced_tags(text: str, allow_unity_unclosed: bool = False) -> list[str]:
+    """Check whether tracked paired inline markup tags (<color>, <b>, <a>, etc.) are balanced.
+
+    When allow_unity_unclosed is True (Unity TextMeshPro rich-text mode), unclosed tags that run
+    to end-of-string are allowed, while unexpected/overlapping closing tags are still flagged.
+    """
     stack: list[str] = []
     problems: list[str] = []
     for match in PAIRED_TAG_RE.finditer(text):
@@ -479,8 +503,9 @@ def find_unbalanced_tags(text: str) -> list[str]:
                 stack.remove(tag)
             else:
                 problems.append(f"unexpected closing </{tag}>")
-    for unclosed in stack:
-        problems.append(f"unclosed <{unclosed}>")
+    if not allow_unity_unclosed:
+        for unclosed in stack:
+            problems.append(f"unclosed <{unclosed}>")
     return problems
 
 
@@ -504,6 +529,7 @@ def run_qa(
     check_newlines: bool = True,
     glossary: dict[str, list[str]] | None = None,
     check_urls: bool = True,
+    unity_tags: bool = False,
 ) -> list[QAIssue]:
     """Compare source and target localization mappings/JSON and return QA issues."""
     src_map = flatten_strings(source_data)
@@ -586,7 +612,7 @@ def run_qa(
                 )
             )
 
-        unbalanced = find_unbalanced_tags(tgt_val)
+        unbalanced = find_unbalanced_tags(tgt_val, allow_unity_unclosed=unity_tags)
         if unbalanced:
             issues.append(
                 QAIssue(
@@ -682,6 +708,7 @@ def run_directory_qa(
     key_col: str | None = None,
     src_col: str | None = None,
     tgt_col: str | None = None,
+    unity_tags: bool = False,
 ) -> list[QAIssue]:
     """Batch-run QA across matching supported files in two directories."""
     issues: list[QAIssue] = []
@@ -710,6 +737,7 @@ def run_directory_qa(
             min_len=min_len,
             check_newlines=check_newlines,
             glossary=glossary,
+            unity_tags=unity_tags,
         )
         for item in file_issues:
             item.path = f"{rel}::{item.path}"
@@ -723,6 +751,7 @@ def run_lint(
     check_typo: bool = True,
     check_tags: bool = True,
     check_homoglyphs: bool = True,
+    unity_tags: bool = False,
 ) -> list[QAIssue]:
     """Run RU MTPE / AI-slop, homoglyph, typography, and inline-tag checks on a map of strings."""
     issues: list[QAIssue] = []
@@ -792,7 +821,7 @@ def run_lint(
                 )
 
         if check_tags:
-            unbalanced = find_unbalanced_tags(text)
+            unbalanced = find_unbalanced_tags(text, allow_unity_unclosed=unity_tags)
             if unbalanced:
                 issues.append(
                     QAIssue(
@@ -860,6 +889,101 @@ def extract_glossary_candidates(
         if len(candidates) >= limit:
             break
     return candidates
+
+
+def strip_markup_for_billing(text: str) -> str:
+    """Strip inline markup tags and format placeholders to measure true billable text length."""
+    cleaned = text
+    for pat in PLACEHOLDER_PATTERNS[:3]:
+        cleaned = pat.sub("", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
+
+
+def compute_volume_stats(
+    data: Any,
+    files_count: int = 1,
+    rate_1k: float | None = None,
+    rate_word: float | None = None,
+    currency: str = "RUB",
+) -> VolumeStats:
+    """Compute billable localization statistics and optional cost quote."""
+    flat = flatten_strings(data)
+    non_empty = 0
+    words = 0
+    raw_chars = 0
+    clean_sp = 0
+    clean_nosp = 0
+    tokens_total = 0
+    max_len = 0
+    buckets = {"<=20": 0, "21-80": 0, "81-200": 0, ">200": 0}
+
+    for text in flat.values():
+        raw_chars += len(text)
+        tokens_total += sum(extract_tokens(text).values())
+        clean = strip_markup_for_billing(text)
+        if not clean:
+            continue
+        non_empty += 1
+        words += len(clean.split())
+        clen = len(clean)
+        clean_sp += clen
+        clean_nosp += len(re.sub(r"\s+", "", clean))
+        if clen > max_len:
+            max_len = clen
+        if clen <= 20:
+            buckets["<=20"] += 1
+        elif clen <= 80:
+            buckets["21-80"] += 1
+        elif clen <= 200:
+            buckets["81-200"] += 1
+        else:
+            buckets[">200"] += 1
+
+    avg_len = round(clean_sp / non_empty, 1) if non_empty else 0.0
+    quote_amount: float | None = None
+    quote_unit = ""
+    if rate_word is not None:
+        quote_amount = round(words * rate_word, 2)
+        quote_unit = f"{rate_word:g} {currency}/word"
+    elif rate_1k is not None:
+        quote_amount = round((clean_sp / 1000.0) * rate_1k, 2)
+        quote_unit = f"{rate_1k:g} {currency}/1k chars"
+
+    return VolumeStats(
+        files=files_count,
+        strings=len(flat),
+        non_empty_strings=non_empty,
+        words=words,
+        raw_chars=raw_chars,
+        clean_chars_with_spaces=clean_sp,
+        clean_chars_no_spaces=clean_nosp,
+        placeholders_and_tags=tokens_total,
+        avg_clean_len=avg_len,
+        max_clean_len=max_len,
+        buckets=buckets,
+        quote_amount=quote_amount,
+        quote_unit=quote_unit,
+        currency=currency,
+    )
+
+
+def format_stats_markdown(stats: VolumeStats, target_name: str) -> str:
+    lines = [
+        "# Localization Volume & Billing Stats",
+        "",
+        f"- **Target:** `{target_name}` ({stats.files} file(s))",
+        f"- **Strings:** {stats.strings:,} total ({stats.non_empty_strings:,} non-empty)",
+        f"- **Billable words:** {stats.words:,}",
+        f"- **Billable chars (with spaces, tags/placeholders excluded):** {stats.clean_chars_with_spaces:,}",
+        f"- **Billable chars (without spaces):** {stats.clean_chars_no_spaces:,}",
+        f"- **Raw chars (incl. markup):** {stats.raw_chars:,} | **Placeholders/tags/newlines:** {stats.placeholders_and_tags:,}",
+        f"- **String length:** avg {stats.avg_clean_len} chars, max {stats.max_clean_len} chars",
+        f"- **Length distribution:** `<=20`: {stats.buckets['<=20']}, `21-80`: {stats.buckets['21-80']}, `81-200`: {stats.buckets['81-200']}, `>200`: {stats.buckets['>200']}",
+    ]
+    if stats.quote_amount is not None:
+        lines.append(f"- **Estimated quote:** **{stats.quote_amount:,.2f} {stats.currency}** (at {stats.quote_unit})")
+    return "\n".join(lines) + "\n"
 
 
 def load_lint_items(path: Path, key_col: str | None = None, val_col: str | None = None) -> dict[str, str]:
@@ -1335,6 +1459,7 @@ def build_parser() -> argparse.ArgumentParser:
     qa_p.add_argument("--min-len", type=int, default=8, help="Minimum source length for ratio check (default: 8).")
     qa_p.add_argument("--ignore-newlines", action="store_true", help="Ignore line-break count differences.")
     qa_p.add_argument("--ignore-urls", action="store_true", help="Skip URL preservation checks.")
+    qa_p.add_argument("--unity-tags", action="store_true", help="Allow unclosed Unity rich-text tags at end of string.")
     qa_p.add_argument("--strict", action="store_true", help="Return exit code 1 on warnings as well as errors.")
     qa_p.add_argument("--out", type=Path, help="Output report path (.md, .txt, .csv, .json, or .html).")
 
@@ -1357,6 +1482,7 @@ def build_parser() -> argparse.ArgumentParser:
     lint_p.add_argument("--no-ai", action="store_true", help="Skip RU AI cliché & EN calque checks.")
     lint_p.add_argument("--no-typo", action="store_true", help="Skip spacing and repeated-word checks.")
     lint_p.add_argument("--no-tags", action="store_true", help="Skip unbalanced inline tag checks.")
+    lint_p.add_argument("--unity-tags", action="store_true", help="Allow unclosed Unity rich-text tags at end of string.")
     lint_p.add_argument("--no-homoglyphs", action="store_true", help="Skip Latin/Cyrillic mixed-script checks.")
     lint_p.add_argument("--strict", action="store_true", help="Return exit code 1 on warnings as well as errors.")
     lint_p.add_argument("--out", type=Path, help="Output report path (.md, .txt, .csv, .json, or .html).")
@@ -1370,6 +1496,15 @@ def build_parser() -> argparse.ArgumentParser:
     gl_p.add_argument("--min-count", type=int, default=2, help="Minimum occurrences to include (default: 2).")
     gl_p.add_argument("--limit", type=int, default=100, help="Maximum candidates to return (default: 100).")
     gl_p.add_argument("--out", type=Path, help="Output path (.csv, .json, or .md).")
+
+    st_p = sub.add_parser("stats", help="Calculate billable strings/words/chars and quote estimates.")
+    st_p.add_argument("target", type=Path, help="File (.json/.csv/.html/.md/.txt) or directory")
+    st_p.add_argument("--key-col", default=None, help="CSV key column name.")
+    st_p.add_argument("--val-col", default=None, help="CSV value column name.")
+    st_p.add_argument("--rate-1k", type=float, default=None, help="Billing rate per 1,000 clean characters.")
+    st_p.add_argument("--rate-word", type=float, default=None, help="Billing rate per word (overrides --rate-1k).")
+    st_p.add_argument("--currency", default="RUB", help="Currency label for quote output (default: RUB).")
+    st_p.add_argument("--out", type=Path, help="Optional output path (.md or .json).")
 
     return parser
 
@@ -1427,6 +1562,7 @@ def main(argv: list[str] | None = None) -> int:
                 key_col=args.key_col,
                 src_col=args.val_col or args.src_col,
                 tgt_col=args.val_col or args.tgt_col,
+                unity_tags=args.unity_tags,
             )
             target_label = args.target.name
         elif args.target is None:
@@ -1448,6 +1584,7 @@ def main(argv: list[str] | None = None) -> int:
                 check_newlines=not args.ignore_newlines,
                 glossary=glossary,
                 check_urls=not args.ignore_urls,
+                unity_tags=args.unity_tags,
             )
         else:
             source_data = _load_qa_file(args.source, key_col=args.key_col, val_col=args.val_col or args.src_col)
@@ -1461,6 +1598,7 @@ def main(argv: list[str] | None = None) -> int:
                 check_newlines=not args.ignore_newlines,
                 glossary=glossary,
                 check_urls=not args.ignore_urls,
+                unity_tags=args.unity_tags,
             )
 
         _write_qa_output(issues, args.out, args.source.name, target_label, "Localization QA Report", "QA")
@@ -1504,6 +1642,7 @@ def main(argv: list[str] | None = None) -> int:
             check_typo=not args.no_typo,
             check_tags=not args.no_tags,
             check_homoglyphs=not args.no_homoglyphs,
+            unity_tags=args.unity_tags,
         )
         _write_qa_output(issues, args.out, args.target.name, args.target.name, "MTPE & Style Lint Report", "Lint")
         errors = sum(1 for i in issues if i.severity == "ERROR")
@@ -1539,6 +1678,34 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Glossary extraction complete: {len(candidates)} candidate term(s). Saved to {args.out}")
         else:
             print(format_glossary_markdown(candidates, args.source.name), end="")
+        return 0
+
+    if args.command == "stats":
+        if args.target.is_dir():
+            files = sorted(
+                p for p in args.target.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_QA_EXTS
+            )
+            merged: dict[str, str] = {}
+            for fp in files:
+                rel = fp.relative_to(args.target)
+                for k, v in flatten_strings(_load_qa_file(fp, key_col=args.key_col, val_col=args.val_col)).items():
+                    merged[f"{rel}::{k}"] = v
+            stats = compute_volume_stats(
+                merged, files_count=len(files), rate_1k=args.rate_1k, rate_word=args.rate_word, currency=args.currency
+            )
+        else:
+            data = _load_qa_file(args.target, key_col=args.key_col, val_col=args.val_col)
+            stats = compute_volume_stats(
+                data, files_count=1, rate_1k=args.rate_1k, rate_word=args.rate_word, currency=args.currency
+            )
+        if args.out:
+            if args.out.suffix.lower() == ".json":
+                args.out.write_text(json.dumps(asdict(stats), ensure_ascii=False, indent=2), encoding="utf-8")
+            else:
+                args.out.write_text(format_stats_markdown(stats, args.target.name), encoding="utf-8")
+            print(f"Stats complete: {stats.strings} strings, {stats.words} words. Saved to {args.out}")
+        else:
+            print(format_stats_markdown(stats, args.target.name), end="")
         return 0
 
     return 0

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Localization QA Report — loc-json-qa v1.3.0</title>
+<style>
+  :root { --bg:#0d1117; --surface:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --err:#f85149; --warn:#d29922; --ok:#3fb950; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 60px; background:var(--bg); color:var(--text); font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
+  h1 { margin:0; font-size:22px; letter-spacing:-0.02em; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .kpi .num { font-size:26px; font-weight:700; line-height:1.1; }
+  .kpi .lbl { color:var(--muted); font-size:12px; margin-top:4px; text-transform:uppercase; letter-spacing:.05em; }
+  .kpi.err .num { color:var(--err); } .kpi.warn .num { color:var(--warn); } .kpi.ok .num { color:var(--ok); }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:18px; }
+  .pill { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:12px; cursor:pointer; }
+  .pill.active, .pill:hover { border-color:var(--accent); color:var(--accent); }
+  input.search { flex:1; min-width:200px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-size:13px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:10px; }
+  .card-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px; }
+  .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; }
+  .badge.err { background:rgba(248,81,73,.18); color:var(--err); }
+  .badge.warn { background:rgba(210,153,34,.18); color:var(--warn); }
+  .code-tag { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--accent); background:rgba(88,166,255,.12); padding:2px 7px; border-radius:5px; }
+  .path { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+  .msg { margin:4px 0 8px; }
+  .kv { font-size:12.5px; margin-top:4px; color:var(--muted); }
+  .kv .k { font-weight:600; color:var(--text); }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:rgba(110,118,129,.18); padding:1px 5px; border-radius:4px; color:var(--text); word-break:break-word; }
+  .empty { padding:32px; text-align:center; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--ok); font-weight:600; }
+  footer { margin-top:28px; color:var(--muted); font-size:12px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Localization QA Report</h1>
+      <div class="sub">Input: <code>en_v1.json</code> &rarr; <code>ru_v1.json</code></div>
+    </div>
+    <div class="sub">loc-json-qa v1.3.0 &middot; 2026-12-26 19:46 UTC</div>
+  </header>
+  <section class="kpis">
+    <div class="kpi err"><div class="num">4</div><div class="lbl">Errors</div></div>
+    <div class="kpi warn"><div class="num">3</div><div class="lbl">Warnings</div></div>
+    <div class="kpi"><div class="num">7</div><div class="lbl">Total Findings</div></div>
+    <div class="kpi"><div class="num">5</div><div class="lbl">Rule Types Hit</div></div>
+  </section>
+  <div class="controls">
+    <button class="pill active" data-sev="ALL">All (7)</button>
+    <button class="pill" data-sev="ERROR">Errors (4)</button>
+    <button class="pill" data-sev="WARN">Warnings (3)</button>
+    <button class="pill" data-code="placeholder_mismatch">placeholder_mismatch (2)</button><button class="pill" data-code="missing_key">missing_key (2)</button><button class="pill" data-code="length_expansion">length_expansion (1)</button><button class="pill" data-code="untranslated">untranslated (1)</button><button class="pill" data-code="extra_key">extra_key (1)</button>
+    <input class="search" id="q" type="search" placeholder="Filter by key, message, or text...">
+  </div>
+  <main id="list"><article class="card" data-sev="WARN" data-code="length_expansion"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">length_expansion</span><span class="path">ui.save_exit</span></div><p class="msg">Target is 4.62x longer than source (60 vs 13 chars; limit 1.80x).</p><div class="kv"><span class="k">Source:</span> <code>Save and Exit</code></div><div class="kv"><span class="k">Target:</span> <code>Сохранить текущий прогресс и немедленно выйти в главное меню</code></div></article><article class="card" data-sev="ERROR" data-code="placeholder_mismatch"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">placeholder_mismatch</span><span class="path">ui.confirm_delete</span></div><p class="msg">Placeholder/tag mismatch: missing [&#x27;{slot}&#x27;].</p><div class="kv"><span class="k">Source:</span> <code>Delete save slot {slot}?</code></div><div class="kv"><span class="k">Target:</span> <code>Удалить слот сохранения?</code></div></article><article class="card" data-sev="WARN" data-code="untranslated"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">untranslated</span><span class="path">items.stim_pack.name</span></div><p class="msg">Target string is identical to source.</p><div class="kv"><span class="k">Source:</span> <code>Stim Pack</code></div><div class="kv"><span class="k">Target:</span> <code>Stim Pack</code></div></article><article class="card" data-sev="ERROR" data-code="placeholder_mismatch"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">placeholder_mismatch</span><span class="path">items.stim_pack.desc</span></div><p class="msg">Placeholder/tag mismatch: missing [&#x27;&lt;color=#e05a47&gt;&#x27;, &#x27;&lt;/color&gt;&#x27;, &#x27;\n&#x27;].</p><div class="kv"><span class="k">Source:</span> <code>Recommended dose: &lt;color=#e05a47&gt;%d ml&lt;/color&gt;.
+Do not stack.</code></div><div class="kv"><span class="k">Target:</span> <code>Рекомендуемая доза: %d мл. Не суммировать.</code></div></article><article class="card" data-sev="ERROR" data-code="missing_key"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">missing_key</span><span class="path">pauseQuotes[0]</span></div><p class="msg">Key is present in source but missing in target.</p><div class="kv"><span class="k">Source:</span> <code>Check your supplies before descending.</code></div></article><article class="card" data-sev="ERROR" data-code="missing_key"><div class="card-head"><span class="badge err">ERROR</span><span class="code-tag">missing_key</span><span class="path">pauseQuotes[1]</span></div><p class="msg">Key is present in source but missing in target.</p><div class="kv"><span class="k">Source:</span> <code>Pain is a signal, not a timer.</code></div></article><article class="card" data-sev="WARN" data-code="extra_key"><div class="card-head"><span class="badge warn">WARN</span><span class="code-tag">extra_key</span><span class="path">legacy_unused_key</span></div><p class="msg">Key exists in target but not in source.</p><div class="kv"><span class="k">Target:</span> <code>Старая строка из бета-версии</code></div></article></main>
+  <footer>Generated offline by loc-json-qa v1.3.0 (zero external dependencies)</footer>
+</div>
+<script>
+(() => {
+  let sev = "ALL", code = "";
+  const q = document.getElementById("q");
+  const cards = Array.from(document.querySelectorAll(".card"));
+  function apply() {
+    const needle = (q.value || "").toLowerCase();
+    cards.forEach(c => {
+      const okSev = sev === "ALL" || c.dataset.sev === sev;
+      const okCode = !code || c.dataset.code === code;
+      const okQ = !needle || c.textContent.toLowerCase().includes(needle);
+      c.style.display = (okSev && okCode && okQ) ? "" : "none";
+    });
+  }
+  document.querySelectorAll(".pill[data-sev]").forEach(b => b.addEventListener("click", () => {
+    sev = b.dataset.sev; code = "";
+    document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+    b.classList.add("active"); apply();
+  }));
+  document.querySelectorAll(".pill[data-code]").forEach(b => b.addEventListener("click", () => {
+    code = (code === b.dataset.code) ? "" : b.dataset.code; sev = "ALL";
+    document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+    if (code) b.classList.add("active"); else document.querySelector('.pill[data-sev="ALL"]').classList.add("active");
+    apply();
+  }));
+  q.addEventListener("input", apply);
+})();
+</script>
+</body>
+</html>
